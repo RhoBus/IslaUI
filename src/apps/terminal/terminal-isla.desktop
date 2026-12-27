@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Name=Terminal Isla
+GenericName=Terminal
+Comment=Terminal de cristal de IslaUI
+Exec=terminal-isla
+Icon=islaui-terminal
+Terminal=false
+Categories=Qt;System;TerminalEmulator;
+Keywords=terminal;consola;shell;comandos;
+StartupNotify=true
+X-TerminalArgExec=-e
+X-TerminalArgDir=--workdir=
+Actions=nueva;
+
+[Desktop Action nueva]
+Name=Ventana nueva
+Exec=terminal-isla

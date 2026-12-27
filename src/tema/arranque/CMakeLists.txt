@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.16)
+project(islaui_arranque LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+find_package(Qt6 REQUIRED COMPONENTS Gui Qml Quick)
+add_executable(islaui-arranque arranque.cpp)
+target_link_libraries(islaui-arranque PRIVATE Qt6::Gui Qt6::Qml Qt6::Quick)

@@ -1,0 +1,5 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": { "Id": "islaui_stage", "Name": "IslaStage", "Category": "Appearance", "EnabledByDefault": false, "License": "GPL" },
+    "X-Plasma-API": "javascript"
+}

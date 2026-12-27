@@ -1,0 +1,16 @@
+/* Isla-Chrome: solo lo usa Chrome. Grises neutros como su tema clásico oscuro + semáforo (en isla.css) */
+@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained-dark.css");
+@define-color theme_bg_color #3c3c3c;
+@define-color theme_fg_color #e3e3e3;
+@define-color theme_base_color #2c2c2c;
+@define-color theme_text_color #e3e3e3;
+@define-color theme_selected_bg_color #a8c7fa;
+@define-color theme_selected_fg_color #062e6f;
+window, window.background { background-color: #3c3c3c; color: #e3e3e3; }
+headerbar, .titlebar, headerbar:backdrop, .titlebar:backdrop { background: #252525; color: #c7c7c7; border: none; box-shadow: none; }
+entry, textview.view, textview.view text { background: #2c2c2c; color: #e3e3e3; border: none; box-shadow: none; }
+*:selected, entry selection, textview text selection, label selection { background-color: #a8c7fa; color: #062e6f; }
+separator { background: #4a4a4a; }
+/* botones de las páginas de Chrome: texto y contorno azules, como el clásico */
+button.text-button, button.text-button label { color: #a8c7fa; }
+button.text-button { border: 1px solid #004a77; }

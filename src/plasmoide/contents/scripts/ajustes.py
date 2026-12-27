@@ -1,0 +1,348 @@
+#!/usr/bin/env python3
+# Ajustes de IslaUI.  get | set <clave> <valor> | horario | actualizar
+# Cada orden imprime una línea JSON con todos los ajustes.
+import configparser, json, os, re, subprocess, sys, time, urllib.request, hashlib, shutil
+
+home = os.path.expanduser("~")
+cfg = os.environ.get("XDG_CONFIG_HOME") or home + "/.config"
+data = os.environ.get("XDG_DATA_HOME") or home + "/.local/share"
+FILE = cfg + "/islaui/ajustes.json"
+MARCA = data + "/islaui/aviso-version.json"     # la última versión vista (avisos.py)
+BASE = {"dockTamano": 52, "dockZoom": 0.55, "dockCristal": 0.30, "acento": "", "apariencia": "oscuro",
+        "claroDesde": 7, "claroHasta": 19, "repo": "Yulian7G/IslaUI", "avisos": True, "stage": False,
+        "capturas": True, "sonidos": True, "fotosVideos": True, "esq_tl": "nada", "esq_tr": "nada", "esq_bl": "nada", "esq_br": "nada"}
+# ---------- rendimiento ----------
+OPCIONES = ("ahorro", "blurSuave", "animRapidas", "fondosQuietos")
+PERFILES = {"completo": (), "equilibrado": ("ahorro", "fondosQuietos"), "ligero": OPCIONES}
+BASE.update({k: False for k in OPCIONES}, antesBlur="", antesBlurDx="", antesAnim="", perfilElegido=False)
+
+def equipo(o):
+    """Qué equipo es y qué perfil le conviene."""
+    hilos = os.cpu_count() or 4
+    cpu, gb = "", 8.0
+    try:
+        with open("/proc/cpuinfo") as f:
+            m = re.search(r"^model name\s*:\s*(.+)$", f.read(), re.M)
+        cpu = re.sub(r"\((R|TM)\)|\bCPU\b|\s+@.*$|\s+with .*Graphics$", "", m.group(1)).strip() if m else ""
+        with open("/proc/meminfo") as f:
+            gb = int(f.readline().split()[1]) / 1048576
+    except (OSError, ValueError, IndexError):
+        pass
+    perfil = "ligero" if hilos <= 2 or gb <= 4.5 else "equilibrado" if hilos <= 4 or gb <= 8.5 else "completo"
+    ram = next((n for n in (2, 4, 6, 8, 12, 16, 24, 32, 48, 64) if gb <= n * 1.02), round(gb))
+    return {"betterblur": betterblur(), "cpu": cpu, "hilos": hilos, "ram": ram, "recomendado": perfil, "actual": perfil_de(o) if o["perfilElegido"] else ""}
+
+def perfil_de(o):
+    puestas = {k for k in OPCIONES if o[k]}
+    return next((n for n, v in PERFILES.items() if set(v) == puestas), "personalizado")
+
+def leer_kde(archivo, grupo, clave):
+    try:
+        return subprocess.run(["kreadconfig6", "--file", archivo, "--group", grupo, "--key", clave],
+                              capture_output=True, text=True, timeout=8).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+def poner_kde(o, activo, marca, archivo, grupo, clave, valor):
+    """Cambia un ajuste de KDE guardando el de antes; al quitarlo vuelve como estaba."""
+    base = ["kwriteconfig6", "--notify", "--file", archivo, "--group", grupo, "--key", clave]
+    if activo:
+        antes = leer_kde(archivo, grupo, clave)
+        if not o[marca]:
+            o[marca] = antes or "-"
+        try:
+            if antes and float(antes) <= float(valor):
+                return                 # ya estaba igual o más ligero
+        except ValueError:
+            pass
+        run(*base, valor)
+    elif o[marca]:
+        run(*base, "--delete") if o[marca] == "-" else run(*base, o[marca])
+        o[marca] = ""
+
+def betterblur(orden=None):
+    """Estado de Better Blur DX ("" si no está instalado); con orden, lo apaga o enciende."""
+    if orden:
+        script = data + "/islaui/betterblur.sh"
+        if os.path.exists(script):
+            run("bash", script, orden)
+    try:
+        with open(data + "/islaui/betterblur") as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+def rendimiento(o):
+    """Aplica en KDE lo que no es de la barra: desenfoque y animaciones de las ventanas."""
+    antes = (o["antesBlur"], o["antesBlurDx"], o["antesAnim"])
+    if os.path.exists(data + "/islaui/betterblur") or o["antesBlurDx"]:
+        poner_kde(o, o["blurSuave"], "antesBlurDx", "kwinrc", "Effect-better-blur-dx", "BlurStrength", "4")
+    poner_kde(o, o["blurSuave"], "antesBlur", "kwinrc", "Effect-blur", "BlurStrength", "4")
+    poner_kde(o, o["animRapidas"], "antesAnim", "kdeglobals", "KDE", "AnimationDurationFactor", "0.5")
+    if antes != (o["antesBlur"], o["antesBlurDx"], o["antesAnim"]):
+        run("busctl", "--user", "call", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects", "reconfigureEffect", "s", "better_blur_dx")
+        run("busctl", "--user", "call", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects", "reconfigureEffect", "s", "blur")
+        run("busctl", "--user", "call", "org.kde.KWin", "/KWin", "org.kde.KWin", "reconfigure")
+
+ACCIONES = ("nada", "mission", "escritorio", "bloquear", "stage", "spotlight")
+
+def run(*cmd):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=20).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+def load():
+    try:
+        with open(FILE) as f:
+            return {**BASE, **{k: v for k, v in json.load(f).items() if k in BASE}}
+    except (OSError, ValueError):
+        return dict(BASE)
+
+def save(o):
+    os.makedirs(os.path.dirname(FILE), exist_ok=True)
+    with open(FILE + ".nuevo", "w") as f:
+        json.dump(o, f)
+    os.replace(FILE + ".nuevo", FILE)
+
+def glass(value=None):
+    """Opacidad de las ventanas (20-100), la que leen el estilo y la barra de título."""
+    path = cfg + "/cristalsettingsrc"
+    ini = configparser.ConfigParser(interpolation=None)
+    ini.optionxform = str
+    try:
+        ini.read(path)
+    except configparser.Error:
+        return 62
+    if value is None:
+        try:
+            return int(ini.get("General", "glass", fallback=62))
+        except ValueError:
+            return 62
+    if not ini.has_section("General"):
+        ini.add_section("General")
+    ini.set("General", "glass", str(max(20, min(100, int(value)))))
+    with open(path, "w") as f:
+        ini.write(f, space_around_delimiters=False)
+
+def themed():
+    return os.path.exists(data + "/color-schemes/IslaClaro.colors")
+
+def scheme(light):
+    want = "IslaClaro" if light else "Isla"
+    try:
+        current = subprocess.run(["kreadconfig6", "--file", "kdeglobals", "--group", "General", "--key", "ColorScheme"],
+                                 capture_output=True, text=True).stdout.strip()
+    except OSError:
+        return
+    if themed() and current != want and current.startswith("Isla"):      # otro esquema elegido por ti: no se toca
+        run("plasma-apply-colorscheme", want)
+        run("busctl", "--user", "call", "org.kde.KWin", "/KWin", "org.kde.KWin", "reconfigure")
+
+def appearance(o):
+    mode = o["apariencia"]
+    if mode == "auto":
+        hour = time.localtime().tm_hour
+        scheme(o["claroDesde"] <= hour < o["claroHasta"])
+    else:
+        scheme(mode == "claro")
+
+def version():
+    try:
+        with open(os.path.join(os.path.dirname(__file__), "..", "..", "metadata.json")) as f:
+            return json.load(f)["KPlugin"]["Version"]
+    except (OSError, ValueError, KeyError):
+        return "?"
+
+def newer(a, b):
+    nums = lambda v: [int(n) for n in re.findall(r"\d+", v)]
+    return nums(a) > nums(b)
+
+def latest(repo):
+    """Etiqueta de la última versión publicada, o "" si no se pudo saber."""
+    try:
+        req = urllib.request.Request("https://api.github.com/repos/%s/releases/latest" % repo,
+                                     headers={"User-Agent": "IslaUI", "Accept": "application/vnd.github+json"})
+        with urllib.request.urlopen(req, timeout=12) as r:
+            return str(json.load(r)["tag_name"])
+    except Exception:
+        pass
+    # un repositorio privado solo se ve con tu sesión: se pregunta a la herramienta de GitHub si la tienes
+    try:
+        r = subprocess.run(["gh", "api", "repos/%s/releases/latest" % repo, "-q", ".tag_name"],
+                           capture_output=True, text=True, timeout=12)
+        return r.stdout.strip() if r.returncode == 0 else ""
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+def descargar(repo):
+    """Baja el instalador de la última versión y comprueba que llegó entero. Devuelve (ruta, error)."""
+    dest = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "islaui")
+    os.makedirs(dest, mode=0o700, exist_ok=True)
+    ruta = os.path.join(dest, "instalador.sh")
+    if os.path.exists(ruta):
+        os.remove(ruta)
+    huella = ""
+    try:
+        req = urllib.request.Request("https://api.github.com/repos/%s/releases/latest" % repo,
+                                     headers={"User-Agent": "IslaUI", "Accept": "application/vnd.github+json"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            a = next(a for a in json.load(r)["assets"] if a["name"] == "instalador.sh")
+        huella = a.get("digest") or ""
+        req = urllib.request.Request(a["browser_download_url"], headers={"User-Agent": "IslaUI"})
+        with urllib.request.urlopen(req, timeout=60) as r, open(ruta, "wb") as f:
+            shutil.copyfileobj(r, f)
+    except Exception:
+        # repositorio privado: con tu sesión de GitHub
+        try:
+            subprocess.run(["gh", "release", "download", "-R", repo, "-p", "instalador.sh", "-O", ruta, "--clobber"],
+                           capture_output=True, timeout=180, check=True)
+        except Exception:
+            return "", "No se pudo descargar. Revisa tu conexión y vuelve a intentarlo."
+    try:
+        with open(ruta, "rb") as f:
+            datos = f.read()
+    except OSError:
+        datos = b""
+    if not datos.startswith(b"#!/bin/bash") or b"\n__CARGA__\n" not in datos or (
+            huella.startswith("sha256:") and hashlib.sha256(datos).hexdigest() != huella[7:]):
+        return "", "La descarga llegó incompleta. Vuelve a intentarlo."
+    if b"--silencioso" not in datos.split(b"\n__CARGA__\n")[0]:
+        return "", "Esa versión publicada es antigua y no sabe actualizarse desde aquí."
+    return ruta, ""
+
+CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "islaui")
+ESTADO = os.path.join(CACHE, "actualizacion.json")
+
+def actualizar_en_segundo_plano(ruta):
+    """Aparte de Plasma y de Configuración: ambos pueden reiniciarse mientras se actualiza."""
+    os.makedirs(CACHE, mode=0o700, exist_ok=True)
+    with open(ESTADO, "w", encoding="utf-8") as f:
+        json.dump({"estado": "instalando", "paso": 0, "total": 0, "texto": "Preparando…", "desde": time.time()}, f)
+    orden = ["bash", ruta, "--silencioso"]
+    if shutil.which("systemd-run"):
+        env = ["--setenv=%s=%s" % (k, os.environ[k]) for k in
+               ("WAYLAND_DISPLAY", "DISPLAY", "XAUTHORITY", "XDG_CURRENT_DESKTOP") if os.environ.get(k)]
+        if subprocess.run(["systemd-run", "--user", "--collect", "--quiet", "--unit=islaui-actualizacion",
+                           *env, "--", *orden]).returncode == 0:
+            return
+    subprocess.Popen(orden, start_new_session=True, stdin=subprocess.DEVNULL,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+def avance():
+    """Cómo va la actualización; si el proceso murió sin terminar, se dice."""
+    try:
+        with open(ESTADO, encoding="utf-8") as f:
+            e = json.load(f)
+    except (OSError, ValueError):
+        return {"estado": "nada"}
+    if e.get("estado") == "instalando":
+        pid = e.get("pid")
+        muerto = not os.path.exists("/proc/%d" % pid) if pid else time.time() - e.get("desde", 0) > 90
+        if muerto:
+            e.update(estado="error", texto="La actualización se interrumpió. Vuelve a intentarlo.")
+    return e
+
+def out(o, **extra):
+    print(json.dumps({**o, "ventanas": glass(), "version": version(), "tema": themed(),
+                      "bloqueo": os.path.isdir(data + "/islaui/bloqueo"), **extra}))
+
+def main():
+    what = sys.argv[1] if len(sys.argv) > 1 else "get"
+    o = load()
+    if what == "set" and len(sys.argv) == 4:
+        key, value = sys.argv[2], sys.argv[3]
+        if key == "ventanas":
+            glass(value)
+        elif key == "bloqueo":
+            script = data + "/islaui/bloqueo/bloqueo.sh"
+            if value == "0" and os.path.exists(script):
+                run("bash", script, "quitar")
+        elif key in ("stage", "capturas", "sonidos", "fotosVideos", "avisos") + OPCIONES:
+            o[key] = value == "1"
+            if key == "capturas" and value != "1":
+                run("python3", os.path.join(os.path.dirname(os.path.abspath(__file__)), "capturas.py"), "off")
+        elif key.startswith("esq_") and key in BASE and value in ACCIONES:
+            o[key] = value
+        elif key in ("dockTamano", "claroDesde", "claroHasta"):
+            o[key] = int(float(value))
+        elif key in ("dockZoom", "dockCristal"):
+            o[key] = round(max(0.0, min(1.0, float(value))), 2)
+        elif key == "acento" and re.fullmatch(r"#[0-9a-fA-F]{6}", value):
+            o[key] = value
+            run("plasma-apply-colorscheme", "--accent-color", value)
+        elif key == "apariencia" and value in ("oscuro", "claro", "auto"):
+            o[key] = value
+        elif key == "repo" and re.fullmatch(r"([\w.-]+/[\w.-]+)?", value):
+            o[key] = value
+        if key in OPCIONES:
+            o["perfilElegido"] = True
+            rendimiento(o)
+        save(o)
+        if key == "apariencia":
+            appearance(o)
+        out(o)
+    elif what == "perfil" and len(sys.argv) == 3 and sys.argv[2] in PERFILES:
+        o.update({k: k in PERFILES[sys.argv[2]] for k in OPCIONES})
+        o["perfilElegido"] = True
+        # en Ligero manda el desenfoque de KDE; al salir de Ligero vuelve el que tenías
+        if sys.argv[2] == "ligero":
+            betterblur("apagar")
+        elif betterblur() == "apagado":
+            betterblur("encender")
+        rendimiento(o)
+        save(o)
+        out(o)
+    elif what == "betterblur" and len(sys.argv) == 3:
+        betterblur("encender" if sys.argv[2] == "1" else "apagar")
+        out(o)
+    elif what == "equipo":
+        print(json.dumps(equipo(o)))
+    elif what == "horario":
+        if o["apariencia"] == "auto":
+            appearance(o)
+        out(o)
+    elif what == "actualizar":
+        if not o["repo"]:
+            return out(o, aviso="Escribe antes tu repositorio (usuario/proyecto).")
+        tag = latest(o["repo"])
+        if not tag:
+            return out(o, aviso="No pude consultar GitHub (¿el repositorio tiene alguna versión publicada?).")
+        if newer(tag, version()):
+            # nada se descarga hasta que pulses «Descargar e instalar»
+            return out(o, aviso="Hay una versión nueva: %s" % tag, pagina="https://github.com/%s/releases/latest" % o["repo"])
+        out(o, aviso="Tienes la última versión.")
+    elif what == "instalar":
+        if avance().get("estado") == "instalando":
+            return out(o, actualizando=True)
+        ruta, error = descargar(o["repo"]) if o["repo"] else ("", "Falta el repositorio.")
+        if error:
+            return out(o, aviso=error)
+        actualizar_en_segundo_plano(ruta)
+        out(o, actualizando=True)
+    elif what == "pendiente":     # la versión nueva que ya se avisó, para enseñarla sin buscar otra vez
+        try:
+            with open(MARCA, encoding="utf-8") as f:
+                tag = json.load(f).get("tag", "")
+        except (OSError, ValueError):
+            tag = ""
+        if tag and o["repo"] and newer(tag, version()):
+            return print(json.dumps({"aviso": "Hay una versión nueva: %s" % tag, "pagina": "https://github.com/%s/releases/latest" % o["repo"]}))
+        print("{}")
+    elif what == "avance":
+        print(json.dumps(avance()))
+    elif what in ("novedades", "novedades-vistas"):
+        ruta = data + "/islaui/novedades-pendientes.json"
+        try:
+            if what == "novedades-vistas":
+                os.remove(ruta)
+                return print("{}")
+            with open(ruta, encoding="utf-8") as f:
+                print(json.dumps(json.load(f)))
+        except (OSError, ValueError):
+            print("{}")
+    else:
+        out(o)
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,13 @@
+/* Isla: semáforo en las apps GTK. :not(#isla) hace que gane a los botones que genera KDE */
+window:not(#isla) windowcontrols > button, window:not(#isla) headerbar button.titlebutton {
+  min-width: 14px; min-height: 14px; padding: 0; margin: 0 2px;
+  background: none; border: none; box-shadow: none; }
+window:not(#isla) windowcontrols > button > image, window:not(#isla) headerbar button.titlebutton > image {
+  min-width: 14px; min-height: 14px; padding: 0; margin: 0; border-radius: 99px;
+  -gtk-icon-size: 10px; box-shadow: none; color: transparent;
+  background-image: none; background-color: #5c5c62; }
+window:not(#isla) windowcontrols > button.close > image, window:not(#isla) headerbar button.titlebutton.close > image { background-color: #ff5f57; }
+window:not(#isla) windowcontrols > button.minimize > image, window:not(#isla) headerbar button.titlebutton.minimize > image { background-color: #febc2e; }
+window:not(#isla) windowcontrols > button.maximize > image, window:not(#isla) headerbar button.titlebutton.maximize > image { background-color: #28c840; }
+window:not(#isla) windowcontrols:hover > button > image, window:not(#isla) headerbar button.titlebutton:hover > image { color: rgba(0,0,0,0.65); }
+window:not(#isla):backdrop windowcontrols > button > image, window:not(#isla):backdrop headerbar button.titlebutton > image { background-color: #5c5c62; }

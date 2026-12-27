@@ -1,0 +1,14 @@
+{
+  "KPlugin": {
+    "Id": "org.local.dynamicisland",
+    "Name": "Dynamic Island",
+    "Description": "Isla dinámica: reloj, música con portada, notificaciones, estilo liquid glass",
+    "Icon": "media-playback-start",
+    "Category": "Multimedia",
+    "License": "GPL-2.0+",
+    "Version": "1.0",
+    "Authors": [{ "Name": "Julian G" }]
+  },
+  "KPackageStructure": "Plasma/Applet",
+  "X-Plasma-API-Minimum-Version": "6.0"
+}

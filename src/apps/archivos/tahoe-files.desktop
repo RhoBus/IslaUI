@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Name=Archivos de Isla
+GenericName=Gestor de archivos
+Comment=Explora tus archivos con el estilo de IslaUI
+Exec=tahoe-files %U
+Icon=islaui-archivos
+Terminal=false
+Categories=Qt;KDE;System;FileTools;FileManager;
+MimeType=inode/directory;x-directory/normal;
+StartupNotify=true
+StartupWMClass=tahoe-files
+Keywords=archivos;carpetas;finder;explorador;files;folder;
+Actions=new-window;
+
+[Desktop Action new-window]
+Name=Nueva ventana
+Exec=env TAHOE_FILES_NEW_INSTANCE=1 tahoe-files

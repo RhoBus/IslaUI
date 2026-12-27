@@ -1,0 +1,18 @@
+       $1.,;:$2ccccccccccc$3ccc:;,.
+   $1.;ccc$2ccccccccccc$3ccccccccccc$4c;.
+ $1.ccc$2ccccccccccc$3ccccccccccc$4ccccccc.
+$1c$2ccccccccccc$9.dMMMMMMMMb.$4cccccccccc$5cc
+$2ccccccccc$3ccc$9MMMMMMMMMMMM$4ccccccc$5ccccc
+$2cccccc$3cccccc$9'YMMMMMMMMP'$4ccc$5ccccccccc
+$2cc$3ccccccccccc$4ccccccccccc$5ccccccccccc$6c
+$3cccccccccc$4cccccc$9dMMb$4c$5ccccccccccc$6cccc
+$3ccccccc$4ccccccccc$9YMMP$5cccccccc$6cccccccc
+$3ccc$4ccccccccccc$5ccccccccccc$6ccccccccccc
+$4ccccccccccc$5ccc$9.dMMMMb.$6ccccccccccc$7ccc
+$4ccccccc$5ccccccc$9MMMMMMMM$6ccccccc$7ccccccc
+$4cccc$5cccccccccc$9MMMMMMMM$6cccc$7cccccccccc
+$4c$5ccccccccccc$6cc$9MMMMMMMM$6c$7ccccccccccc$8cc
+$5cccccccc$6cccccc$9'YMMMMP'$7cccccccc$8cccccc
+ $5'ccc$6ccccccccccc$7ccccccccccc$8ccccccc'
+   $6';cccccccc$7ccccccccccc$8ccccccc;'
+       $6'"$7;:ccccccccc$8ccccc:;"'

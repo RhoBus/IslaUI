@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Configuración de Isla
+GenericName=Configuración del sistema
+Comment=Ajustes de KDE Plasma con interfaz de vidrio translúcido
+Exec=cristal-settings %u
+Icon=islaui-configuracion
+Categories=Qt;KDE;Settings;DesktopSettings;
+Keywords=ajustes;islaui;isla;dock;configuración;plasma;kde;tema;fondo;pantalla;
+StartupNotify=true
+StartupWMClass=cristal-settings

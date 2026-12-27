@@ -1,0 +1,4 @@
+{
+  "KPlugin": { "Id": "Isla", "Name": "Isla", "Description": "Cristal líquido", "Version": "1.2" },
+  "X-Plasma-API-Minimum-Version": "6.0"
+}

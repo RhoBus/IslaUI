@@ -1,0 +1,177 @@
+// Columna de IslaStage: las apps guardadas, en miniaturas apiladas e inclinadas. Un clic las pone en escena.
+import QtQuick
+import QtQuick.Window
+import org.kde.kirigami as Kirigami
+import org.kde.layershell as LayerShell
+import org.kde.taskmanager as TaskManager
+import org.kde.plasma.plasma5support as P5Support
+
+Window {
+    id: win
+    property string scriptDir: ""
+    property var groups: []                 // [{app, icon, wins: [{row, uuid, ratio}]}]
+    property var hidden_: []                 // todas las guardadas, quepan o no en la columna
+    readonly property int strip: 184
+
+    transientParent: null
+    visible: true
+    color: "transparent"
+    flags: Qt.FramelessWindowHint
+    // sin ventanas encima se queda a la vista; si una la tapa (maximizada), se esconde
+    // y vuelve al llevar el ratón al borde izquierdo
+    property bool covered: false
+    readonly property bool shown: !covered || hover.hovered
+    readonly property int edge: visible && shown && piles.count > 0 ? 176 : 0     // los widgets se apartan de aquí
+    property bool wide: true
+    onShownChanged: if (shown) { shrink.stop(); wide = true } else shrink.restart()
+    Timer { id: shrink; interval: 320; onTriggered: if (!win.shown) win.wide = false }
+    width: wide ? strip : 3
+    height: Screen.height
+    LayerShell.Window.scope: "stage"
+    LayerShell.Window.layer: LayerShell.Window.LayerTop
+    LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorBottom | LayerShell.Window.AnchorLeft
+    LayerShell.Window.exclusionZone: 0              // no le quita espacio a las ventanas ni a la barra
+    LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
+
+    TaskManager.VirtualDesktopInfo { id: desks }
+    TaskManager.ActivityInfo { id: acts }
+    TaskManager.TasksModel {
+        id: tasks
+        groupMode: TaskManager.TasksModel.GroupDisabled
+        sortMode: TaskManager.TasksModel.SortDisabled
+        filterByVirtualDesktop: true
+        virtualDesktop: desks.currentDesktop
+        filterByActivity: true
+        activity: acts.currentActivity
+        onCountChanged: Qt.callLater(win.rebuild)
+        onDataChanged: Qt.callLater(win.rebuild)
+        onRowsMoved: Qt.callLater(win.rebuild)
+    }
+
+    // en la columna, las apps que no tienen ninguna ventana a la vista
+    function rebuild() {
+        var by = {}, order = [], over = false
+        for (var i = 0; i < seen.count; i++) {
+            var it = seen.itemAt(i)
+            if (!it || it.model.IsWindow !== true) continue
+            var app = it.model.AppName || it.model.display || "?"
+            if (!by[app]) { by[app] = { app: app, icon: it.model.decoration, wins: [], onStage: false }; order.push(by[app]) }
+            if (it.model.IsMinimized !== true) by[app].onStage = true
+            var g = it.model.Geometry, l = it.model.WinIdList
+            if (it.model.IsMinimized !== true && g && g.width > 0 && g.x < Screen.virtualX + strip - 8) over = true
+            by[app].wins.push({ row: i, uuid: l && l.length ? String(l[0]) : "", ratio: g && g.width > 0 ? g.height / g.width : 0.62 })
+        }
+        hidden_ = order.filter(function (a) { return !a.onStage })
+        var next = hidden_.slice(0, Math.max(1, Math.floor((height - 40) / 150)))
+        covered = over
+        sync(next)
+    }
+    // la lista se actualiza sin rehacerse, para que las miniaturas entren, salgan y se recorran animadas
+    property var apps: ({})
+    function sync(next) {
+        var all = Object.assign({}, apps), changed = false, names = next.map(function (a) { return a.app })
+        var sig = function (a) { return a ? a.wins.map(function (w) { return w.uuid + "@" + w.row }).join(",") : "" }
+        next.forEach(function (a) { if (sig(all[a.app]) !== sig(a)) { all[a.app] = a; changed = true } })
+        if (changed) apps = all
+        for (var i = piles.count - 1; i >= 0; i--) if (names.indexOf(piles.get(i).app) < 0) piles.remove(i)
+        for (var k = 0; k < names.length; k++) {
+            var at = -1
+            for (var j = 0; j < piles.count; j++) if (piles.get(j).app === names[k]) at = j
+            if (at < 0) piles.insert(Math.min(k, piles.count), { app: names[k] })
+            else if (at !== k) piles.move(at, k, 1)
+        }
+    }
+    ListModel { id: piles }
+    Repeater { id: seen; model: tasks; delegate: Item { required property var model; visible: false } }
+
+    function show_(g) {
+        // la última usada queda delante
+        for (var i = g.wins.length - 1; i >= 0; i--) tasks.requestActivate(tasks.makeModelIndex(g.wins[i].row))
+    }
+
+    P5Support.DataSource { id: exec; engine: "executable"; onNewData: (source, data) => disconnectSource(source) }
+    function guion(on) { exec.connectSource("sh '" + scriptDir.replace(/'/g, "'\\''") + "/stage.sh' " + on + " # " + Date.now()) }
+    Component.onCompleted: { guion("on"); Qt.callLater(rebuild) }
+    // al apagarlo, las ventanas guardadas se quedan minimizadas: vuelven desde el dock cuando quieras
+    function stop() { guion("off"); visible = false }
+    HoverHandler { id: hover }
+    ListView {
+        id: column
+        x: win.shown ? 18 : -win.strip
+        Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+        width: 144
+        height: piles.count * 146
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 22
+        interactive: false
+        model: piles
+        add: Transition {
+            SequentialAnimation {
+                PropertyAction { property: "opacity"; value: 0 }
+                PauseAnimation { duration: 180 }
+                ParallelAnimation {
+                    NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 260 }
+                    NumberAnimation { property: "scale"; from: 0.7; to: 1; duration: 340; easing.type: Easing.OutBack }
+                }
+            }
+        }
+        remove: Transition {
+            NumberAnimation { property: "opacity"; to: 0; duration: 220 }
+            NumberAnimation { property: "scale"; to: 1.5; duration: 260; easing.type: Easing.OutCubic }
+            NumberAnimation { property: "x"; to: 90; duration: 260; easing.type: Easing.OutCubic }
+        }
+        displaced: Transition {
+            NumberAnimation { property: "y"; duration: 340; easing.type: Easing.OutCubic }
+            NumberAnimation { properties: "opacity,scale"; to: 1; duration: 200 }
+        }
+        delegate: Item {
+                id: pile
+                required property string app
+                property var modelData: ({ app: app, icon: "", wins: [] })
+                readonly property var live_: win.apps[app]
+                onLive_Changed: if (live_) modelData = live_
+                width: 144; height: 124
+
+                Item {
+                    anchors.fill: parent
+                    scale: hit.containsMouse ? 1.08 : 1
+                    Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+
+                Item {
+                    anchors.fill: parent
+                    transform: Rotation { origin.x: 72; origin.y: 62; axis { x: 0; y: 1; z: 0 } angle: hit.containsMouse ? 6 : 24; Behavior on angle { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } } }
+                    Repeater {
+                        model: pile.modelData.wins.slice(0, 3).reverse()
+                        delegate: Item {
+                            id: shot
+                            required property var modelData
+                            required property int index
+                            readonly property int depth: Math.min(3, pile.modelData.wins.length) - 1 - index
+                            width: 144 - depth * 14
+                            height: Math.min(108, width * modelData.ratio)
+                            x: depth * 12; y: (112 - height) / 2 - depth * 7
+                            Rectangle {
+                                anchors.fill: parent; radius: 9; color: "#e6232328"
+                                border.width: 1; border.color: "#40ffffff"
+                                visible: !(live.item && live.item.ready)
+                            }
+                            Loader {
+                                id: live
+                                anchors.fill: parent
+                                source: "MissionThumb.qml"
+                                onLoaded: item.winId = shot.modelData.uuid
+                            }
+                        }
+                    }
+                }
+                Kirigami.Icon { width: 40; height: 40; x: 2; anchors.bottom: parent.bottom; source: pile.modelData.icon }
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter; anchors.top: parent.bottom
+                    visible: hit.containsMouse; text: pile.modelData.app; color: "white"; font.pixelSize: 12; font.weight: Font.DemiBold
+                    style: Text.Outline; styleColor: "#80000000"
+                }
+                MouseArea { id: hit; anchors.fill: parent; hoverEnabled: true; onClicked: win.show_(pile.modelData) }
+                }
+        }
+    }
+}

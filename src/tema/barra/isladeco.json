@@ -1,0 +1,4 @@
+{
+    "KPlugin": { "Name": "Isla", "Description": "Barra de cristal con botones de semáforo", "EnabledByDefault": true },
+    "org.kde.kdecoration3": { "blur": true, "recommendedBorderSize": "None" }
+}
