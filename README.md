@@ -139,7 +139,7 @@ El widget del clima usa servicios de terceros:
 - **Clima y búsqueda de ciudades:** [Open-Meteo](https://open-meteo.com).
 - **Nombre del lugar:** [Nominatim / OpenStreetMap](https://nominatim.org) o [BigDataCloud](https://www.bigdatacloud.com).
 
-Si eliges una ciudad a mano, deja de detectar tu ubicación. IslaUI no tiene servidores propios ni telemetría. Para avisarte de versiones nuevas consulta GitHub cada 6 horas; se apaga en **Actualizaciones de IslaUI → Avisarme de versiones nuevas**.
+Si eliges una ciudad a mano, deja de detectar tu ubicación. IslaUI no tiene servidores propios ni telemetría. Para avisarte de versiones nuevas consulta GitHub cada 30 minutos y al abrir la página de actualizaciones; se apaga en **Actualizaciones de IslaUI → Avisarme de versiones nuevas**.
 
 ## Problemas conocidos
 

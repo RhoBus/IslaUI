@@ -861,8 +861,19 @@ Item {
         id: cb
         property string glyph: ""
         property bool active: false
+        property string label: ""           // su nombre, al dejar el ratón encima
         signal clicked()
         radius: width / 2
+        Timer {
+            interval: 450
+            running: cma.containsMouse && cb.label !== ""
+            onTriggered: {
+                var p = cb.mapToItem(cc, cb.width / 2, 0)
+                cc.tipX = p.x; cc.tipY = p.y; cc.tipAlto = cb.height
+                cc.tipText = cb.label
+                cc.tipDe = cb
+            }
+        }
         tinted: active
         scale: cma.pressed ? 0.92 : 1.0
         Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
@@ -880,7 +891,12 @@ Item {
             name: cb.glyph
             tint: cb.active ? "white" : Kirigami.Theme.textColor
         }
-        MouseArea { id: cma; anchors.fill: parent; hoverEnabled: true; onClicked: cb.clicked() }
+        MouseArea {
+            id: cma
+            anchors.fill: parent; hoverEnabled: true
+            onContainsMouseChanged: if (!containsMouse && cc.tipDe === cb) cc.tipDe = null
+            onClicked: { cc.tipDe = null; cb.clicked() }
+        }
     }
 
     // Slider fino de Tahoe: sin pomo, relleno blanco
@@ -1179,6 +1195,7 @@ Item {
             anchors.fill: parent
             glyph: cc.circleGlyph(tid)
             active: cc.circleActive(tid)
+            label: cc.catalog[tid] ? cc.catalog[tid].label : ""
             onClicked: cc.circleAction(tid)
         }
     }
@@ -2898,5 +2915,25 @@ Item {
                     }
                 }
         }
+    }
+
+    // ---------- el nombre del botón redondo bajo el ratón ----------
+    property var tipDe: null
+    property string tipText: ""
+    property real tipX: 0
+    property real tipY: 0
+    property real tipAlto: 0
+    Rectangle {
+        z: 100
+        width: tipLabel.implicitWidth + 20; height: tipLabel.implicitHeight + 10
+        radius: height / 2
+        x: Math.max(4, Math.min(cc.width - width - 4, cc.tipX - width / 2))
+        y: cc.tipY - height - 6 >= 2 ? cc.tipY - height - 6 : cc.tipY + cc.tipAlto + 6
+        color: Qt.alpha(Kirigami.Theme.backgroundColor, 0.95)
+        border.width: 1; border.color: Qt.alpha(cc.fg, 0.16)
+        opacity: cc.tipDe !== null && cc.tipDe.visible && !cc.editing ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: 140 } }
+        Text { id: tipLabel; anchors.centerIn: parent; text: cc.tipText; color: cc.fg; font.pixelSize: 12 }
     }
 }

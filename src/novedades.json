@@ -1,8 +1,46 @@
 [
-  {"version": "1.0", "novedades": []},
-  {"version": "1.1", "novedades": [
-    ["#ff5f57", "Semáforo a tu gusto", "Elige en Configuración de Isla si los botones de ventana van a la izquierda o a la derecha."],
-    ["#0a84ff", "Volumen y brillo más fluidos", "El indicador sigue la tecla al momento y aparece más rápido."],
-    ["#30d158", "Centro de control más limpio", "El brillo del teclado solo aparece en equipos que tienen luz de teclado."]
-  ]}
+ {
+  "version": "1.0",
+  "novedades": []
+ },
+ {
+  "version": "1.1",
+  "novedades": [
+   {
+    "color": "#0a84ff",
+    "titulo": "Volumen y brillo más fluidos",
+    "texto": "El indicador sigue la tecla al momento y aparece más rápido."
+   },
+   {
+    "color": "#30d158",
+    "titulo": "Centro de control más limpio",
+    "texto": "El brillo del teclado solo aparece en equipos que tienen luz de teclado."
+   }
+  ]
+ },
+ {
+  "version": "1.2",
+  "novedades": [
+   {
+    "color": "#ff5f57",
+    "titulo": "Semáforo a tu gusto",
+    "texto": "Elige en Configuración de Isla si los botones de ventana van a la izquierda o a la derecha."
+   },
+   {
+    "color": "#30d158",
+    "titulo": "Actualizaciones más a la vista",
+    "texto": "IslaUI busca versiones nuevas cada 30 minutos y al abrir la página de actualizaciones."
+   },
+   {
+    "color": "#a855f7",
+    "titulo": "Botones con nombre",
+    "texto": "Deja el ratón sobre un botón redondo del centro de control para ver qué hace."
+   },
+   {
+    "color": "#0a84ff",
+    "titulo": "Bienvenida corregida",
+    "texto": "Las novedades de cada versión vuelven a mostrarse con su texto."
+   }
+  ]
+ }
 ]

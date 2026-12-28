@@ -115,6 +115,7 @@ Column {
         if (a && a.estado === "instalando") { estado = "instalando"; seguir(); return }
         var p = parse(Backend.run("python3", [script, "pendiente"]))   // si vienes del aviso, ya está a la vista
         if (p && p.pagina) { aviso = p.aviso; pagina = p.pagina; estado = "nueva" }
+        else if (o.repo) Qt.callLater(comprobar)     // al abrir la página busca sola
     }
 
     // ---------- la esfera ----------
@@ -420,7 +421,7 @@ Column {
         }
         TextRow {
             width: parent.width
-            label: "Avisarme de versiones nuevas"; sub: "Una notificación cuando llegue. Consulta GitHub cada 6 horas."
+            label: "Avisarme de versiones nuevas"; sub: "Una notificación cuando llegue. Consulta GitHub cada 30 minutos."
             GSwitch {
                 checked: u.o.avisos !== false
                 onToggled: { var g = u.parse(Backend.run("python3", [u.script, "set", "avisos", checked ? "1" : "0"])); if (g) u.o = g }

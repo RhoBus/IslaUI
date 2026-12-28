@@ -38,11 +38,11 @@ PlasmoidItem {
         startWait()
     }
 
-    // versión nueva: avisos.py decide si toca mirar (cada 6 h) y si ya se avisó; va aparte para esperar el clic
+    // versión nueva: avisos.py decide si toca mirar (cada 30 min) y si ya se avisó; va aparte para esperar el clic
     Timer {
         interval: 90000; running: true; repeat: true
         onTriggered: {
-            interval = 1800000
+            interval = 600000
             ctl.run("systemd-run --user --collect --quiet --unit=islaui-aviso python3 \"" + root.scriptDir + "/avisos.py\" 2>/dev/null # " + Date.now())
         }
     }

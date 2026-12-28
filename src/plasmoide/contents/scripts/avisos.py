@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # Avisa con una notificación cuando hay una versión nueva de IslaUI (una vez por versión).
-# La isla lo llama cada rato; consulta GitHub como mucho cada 6 horas.   avisos.py [ya]
+# La isla lo llama cada rato; consulta GitHub como mucho cada 30 minutos.   avisos.py [ya]
 import json, os, shutil, subprocess, sys, time
 sys.dont_write_bytecode = True
 import ajustes
 
-CADA = 6 * 3600
+CADA = 30 * 60
 
 def leer():
     try:
