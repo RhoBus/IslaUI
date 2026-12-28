@@ -386,26 +386,6 @@ Window {
             color: Qt.alpha(g.ink, 0.06); border.width: 1; border.color: Qt.alpha(g.ink, 0.10)
             LiquidRim { radius: parent.radius; k: 0.6 }
             MouseArea { anchors.fill: parent; onPressed: g.startSystemMove() }
-            Row {
-                x: 14; y: 14; spacing: 8
-                Repeater {
-                    model: ["#ff5f57", "#febc2e", "#28c840"]
-                    Rectangle {
-                        required property string modelData
-                        required property int index
-                        width: 13; height: 13; radius: 6.5; color: modelData
-                        MouseArea {
-                            anchors.fill: parent; anchors.margins: -4
-                            onClicked: {
-                                if (parent.index === 0) g.dismiss()
-                                else if (parent.index === 1) g.showMinimized()
-                                else if (g.visibility === Window.Maximized) g.showNormal()
-                                else g.showMaximized()
-                            }
-                        }
-                    }
-                }
-            }
             Flickable {
                 x: 8; y: 42; width: parent.width - 16; height: parent.height - 50; clip: true
                 contentHeight: menu.height; boundsBehavior: Flickable.StopAtBounds
@@ -659,6 +639,32 @@ Window {
                     Boton { visible: !g.inTrash; icono: "share"; texto: "IslaDrop"; onPulsado: g.share() }
                     Boton { visible: !g.inTrash; icono: "trash"; texto: g.sure ? "¿Borrar " + g.pickedCount + "?" : "Borrar"; tinta: "#ff6961"; onPulsado: g.remove() }
                     Boton { visible: g.inTrash; icono: "restore"; texto: "Restaurar"; onPulsado: g.restore() }
+                }
+            }
+        }
+
+        // ---------- semáforo (izquierda o derecha, según tus ajustes) ----------
+        Row {
+            readonly property bool derecha: !!(g.host && g.host.prefs && g.host.prefs.botones === "derecha")
+            x: derecha ? parent.width - width - 22 : 22
+            y: derecha ? 26 : 22
+            spacing: 8
+            onDerechaChanged: tools.anchors.rightMargin = derecha ? 78 : 8
+            Component.onCompleted: tools.anchors.rightMargin = derecha ? 78 : 8
+            Repeater {
+                model: parent.derecha ? [1, 2, 0] : [0, 1, 2]
+                Rectangle {
+                    required property int modelData
+                    width: 13; height: 13; radius: 6.5; color: ["#ff5f57", "#febc2e", "#28c840"][modelData]
+                    MouseArea {
+                        anchors.fill: parent; anchors.margins: -4
+                        onClicked: {
+                            if (parent.modelData === 0) g.dismiss()
+                            else if (parent.modelData === 1) g.showMinimized()
+                            else if (g.visibility === Window.Maximized) g.showNormal()
+                            else g.showMaximized()
+                        }
+                    }
                 }
             }
         }

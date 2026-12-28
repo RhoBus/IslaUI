@@ -342,6 +342,15 @@ class SearchBar(QLineEdit):
             super().keyPressEvent(e)
 
 
+def botones_derecha():
+    """Lado del semáforo elegido en Configuración de Isla."""
+    try:
+        with open(os.path.expanduser("~/.config/islaui/botones")) as f:
+            return f.read().startswith("derecha")
+    except OSError:
+        return False
+
+
 class TitleBar(QWidget):
     """Semáforo, pestañas con una píldora que se desliza, «+» y colores."""
 
@@ -353,20 +362,25 @@ class TitleBar(QWidget):
         self.setFixedHeight(BAR)
         self.setMouseTracking(True)
         self.hot = None
+        self.derecha = botones_derecha()
         self.pill = QRectF()
         self.move_anim = anim(self, 320, self._slide, QEasingCurve.Type.OutBack)
 
     # ── geometría
     def _lights(self):
-        return [QRectF(16 + i * 21, BAR / 2 - 6.5, 13, 13) for i in range(3)]
+        # cerrar, minimizar, maximizar; a la derecha, cerrar queda en la esquina
+        x0, orden = (self.width() - 71, (2, 0, 1)) if self.derecha else (16, (0, 1, 2))
+        return [QRectF(x0 + i * 21, BAR / 2 - 6.5, 13, 13) for i in orden]
 
     def _buttons(self):
         n = max(1, len(self.win.terms))
-        room = self.width() - 92 - 90
+        left = 12 if self.derecha else 92
+        right = 76 if self.derecha else 0     # hueco del semáforo
+        room = self.width() - left - 90 - right
         w = max(60.0, min(210.0, room / n))
-        tabs = [QRectF(92 + i * w, 8, w - 4, BAR - 16) for i in range(len(self.win.terms))]
-        x = 92 + len(tabs) * w + 4
-        return tabs, QRectF(x, 9, 28, 28), QRectF(self.width() - 44, 9, 28, 28)
+        tabs = [QRectF(left + i * w, 8, w - 4, BAR - 16) for i in range(len(self.win.terms))]
+        x = left + len(tabs) * w + 4
+        return tabs, QRectF(x, 9, 28, 28), QRectF(self.width() - 44 - right, 9, 28, 28)
 
     def _close_rect(self, tab):
         return QRectF(tab.x() + 6, tab.center().y() - 8, 16, 16)
@@ -936,6 +950,9 @@ class Window(QWidget):
     def changeEvent(self, e):
         super().changeEvent(e)
         if hasattr(self, "bar"):
+            if self.bar.derecha != botones_derecha():
+                self.bar.derecha = not self.bar.derecha
+                self.bar.sync(False)
             self.bar.update()
             self.layout().setContentsMargins(*([0 if self.radius() == 0 else GRIP] * 4))
             self.update()

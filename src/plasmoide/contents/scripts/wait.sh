@@ -3,12 +3,6 @@
 # Uso: wait.sh <volumen_normalizado_anterior> <brillo_anterior> <n>
 # Escucha: pactl (si existe) y el bus de sesión (señales de brillo y llamadas al servicio OSD de Plasma,
 # que es lo que dispara el OSD nativo al pulsar las teclas de volumen/brillo).
-if [ "$(ps -o pgid= -p $$ 2>/dev/null | tr -d ' ')" != "$$" ]; then
-    exec setsid -w bash "$0" "$@"
-fi
-d=$(mktemp -d) || exit 1
-trap 'rm -rf "$d"; kill 0 2>/dev/null' EXIT
-
 v_arg="$1"
 b_arg="$2"
 
@@ -25,6 +19,24 @@ print_state() {
     echo "evt=$evt"
 }
 evt=""
+
+# Modo rápido (justo después de un cambio, p. ej. con la tecla pulsada): sin montar escuchas, solo mirar
+# cada pocos milisegundos; así el indicador sigue la tecla en vez de avanzar a saltos
+if [ "$4" = r ]; then
+    for _ in {1..20}; do
+        read_state
+        { [ "$(norm "$vol")" != "$v_arg" ] || [ "$bri" != "$b_arg" ]; } && break
+        sleep 0.025
+    done
+    print_state
+    exit 0
+fi
+
+if [ "$(ps -o pgid= -p $$ 2>/dev/null | tr -d ' ')" != "$$" ]; then
+    exec setsid -w bash "$0" "$@"
+fi
+d=$(mktemp -d) || exit 1
+trap 'rm -rf "$d"; kill 0 2>/dev/null' EXIT
 
 if command -v pactl >/dev/null 2>&1; then
     grep --line-buffered -m1 -q "on sink #" < <(stdbuf -oL pactl subscribe 2>/dev/null) &

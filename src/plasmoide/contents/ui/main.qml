@@ -541,10 +541,11 @@ PlasmoidItem {
     property int waitSeq: 0
     property string waitVol: ""
     property string waitBri: ""
+    property bool waitFast: false     // hubo un cambio: la siguiente espera responde al momento
     function norm(t) { return (t || "").replace(/[^A-Za-z0-9.]/g, "") }
     function startWait() {
         waitSeq++
-        levelsWait.connectSource("bash \"" + scriptDir + "/wait.sh\" \"" + waitVol + "\" \"" + waitBri + "\" " + waitSeq)
+        levelsWait.connectSource("bash \"" + scriptDir + "/wait.sh\" \"" + waitVol + "\" \"" + waitBri + "\" " + waitSeq + (waitFast ? " r" : ""))
     }
     P5Support.DataSource {
         id: levelsWait
@@ -553,7 +554,9 @@ PlasmoidItem {
             disconnectSource(source)
             var out = data["stdout"] || ""
             if (out === "") { retryTimer.restart(); return }
+            var v = root.waitVol, b = root.waitBri
             root.handleLevels(out, true)
+            root.waitFast = v !== "" && (v !== root.waitVol || b !== root.waitBri)
             root.startWait()
         }
     }
@@ -2622,7 +2625,7 @@ PlasmoidItem {
                     dropAnim.stop()
                     dropAnim.from = drop
                     dropAnim.to = root.osdVisible ? 1 : 0
-                    dropAnim.duration = Math.max(1, Math.abs(dropAnim.to - drop) * (root.osdVisible ? 640 : 850))
+                    dropAnim.duration = Math.max(1, Math.abs(dropAnim.to - drop) * (root.osdVisible ? 420 : 600))
                     dropAnim.start()
                 }
                 Connections { target: root; function onOsdVisibleChanged() { osdRoot.runDrop() } }
@@ -2805,7 +2808,7 @@ PlasmoidItem {
                                 width: parent.width
                                 height: (root.osdMuted ? 0 : root.osdValue) * parent.height
                                 color: osdRoot.fillCol
-                                Behavior on height { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
+                                Behavior on height { NumberAnimation { duration: 90; easing.type: Easing.OutQuad } }
                             }
                         }
                         Image {

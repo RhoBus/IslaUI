@@ -1,3 +1,8 @@
 [
-  {"version": "1.0", "novedades": []}
+  {"version": "1.0", "novedades": []},
+  {"version": "1.1", "novedades": [
+    ["#ff5f57", "Semáforo a tu gusto", "Elige en Configuración de Isla si los botones de ventana van a la izquierda o a la derecha."],
+    ["#0a84ff", "Volumen y brillo más fluidos", "El indicador sigue la tecla al momento y aparece más rápido."],
+    ["#30d158", "Centro de control más limpio", "El brillo del teclado solo aparece en equipos que tienen luz de teclado."]
+  ]}
 ]

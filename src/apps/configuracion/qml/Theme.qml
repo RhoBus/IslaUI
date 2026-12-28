@@ -7,6 +7,7 @@ QtObject {
     id: t
     property SystemPalette pal: SystemPalette { colorGroup: SystemPalette.Active }
     property real glass: 0.62
+    property bool derecha: false   // semáforo a la derecha
     property double pageStart: 0   // cuándo se abrió la página (las tarjetas solo entran entonces)
     property string page: ""   // página actual (para el icono de las ventanas de módulos)
 

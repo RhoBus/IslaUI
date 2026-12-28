@@ -165,6 +165,9 @@ bool Decoration::init()
         update();
     });
     connect(w, &KDecoration3::DecoratedWindow::captionChanged, this, [this] { update(); });
+    // cambiar el lado del semáforo se ve al momento en las ventanas abiertas
+    connect(settings().get(), &KDecoration3::DecorationSettings::decorationButtonsLeftChanged, this, relayout, Qt::QueuedConnection);
+    connect(settings().get(), &KDecoration3::DecorationSettings::decorationButtonsRightChanged, this, relayout, Qt::QueuedConnection);
     layout();
     shadow();
     return true;

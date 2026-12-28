@@ -79,7 +79,7 @@ Window {
 
         // botón de cerrar, como el semáforo de macOS
         Rectangle {
-            x: 18; y: 18; width: 13; height: 13; radius: 7
+            x: win.info.botones === "derecha" ? parent.width - 31 : 18; y: 18; width: 13; height: 13; radius: 7
             color: "#ff5f57"
             Text { anchors.centerIn: parent; text: "×"; font.pixelSize: 12; font.bold: true; color: "#7a1712"; visible: closeMa.containsMouse }
             MouseArea { id: closeMa; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true; onClicked: win.dismiss() }

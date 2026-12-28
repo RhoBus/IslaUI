@@ -55,6 +55,7 @@ Window {
 
     Component.onCompleted: {
         Theme.glass = Backend.readConfig("cristalsettingsrc", ["General"], "glass", 62) / 100
+        Theme.derecha = Backend.run("cat", [Backend.homePath() + "/.config/islaui/botones"]).indexOf("derecha") === 0
         go(typeof startPage === "string" ? startPage : "temas")
         appear.start()
         buscarNovedades()
@@ -151,6 +152,7 @@ Window {
                             Layout.fillWidth: true
                             elide: Text.ElideRight
                         }
+                        TrafficLights { visible: Theme.derecha; Layout.rightMargin: 8 }
                     }
                 }
 

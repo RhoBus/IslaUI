@@ -251,6 +251,9 @@ Item {
         for (var i = 0; i < tiles.count; i++) a.push(tiles.get(i).tid)
         return a
     }
+    // sin luz de teclado su control no ocupa sitio (se conserva en tu lista por si la hay en otro arranque)
+    function hay(id) { return id !== "kbdlight" || kbdMax > 0 }
+    onKbdMaxChanged: relayout()
     // Coloca cada control en el primer hueco libre (de izquierda a derecha, de arriba a abajo)
     function relayout() {
         var occ = []
@@ -264,6 +267,7 @@ Item {
         var maxR = 0
         for (var i = 0; i < tiles.count; i++) {
             var id = tiles.get(i).tid
+            if (!hay(id)) continue
             var sp = catalog[id]
             var placed = false
             for (var r = 0; !placed && r < 60; r++) {
@@ -283,7 +287,7 @@ Item {
         slots = sl
         gridRows = Math.max(1, maxR)
         var av = []
-        for (var k in catalog) if (!sl[k]) av.push(k)
+        for (var k in catalog) if (!sl[k] && hay(k)) av.push(k)
         availIds = av
     }
     function indexOfTile(id) {
@@ -1651,6 +1655,7 @@ Item {
                             id: tile
                             readonly property string tid: model.tid
                             readonly property var sl: cc.slots[tid]
+                            visible: sl !== undefined
                             readonly property real sx: sl ? sl.c * (cc.cell + cc.gap) : 0
                             readonly property real sy: sl ? sl.r * (cc.cell + cc.gap) : 0
                             property bool dragging: false

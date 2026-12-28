@@ -41,6 +41,7 @@ Rectangle {
         Item {
             Layout.fillWidth: true
             implicitHeight: 22
+            visible: !Theme.derecha
             DragHandler { target: null; onActiveChanged: if (active) side.Window.window.startSystemMove() }
             TrafficLights { x: 6; anchors.verticalCenter: parent.verticalCenter }
         }

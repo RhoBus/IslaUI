@@ -40,6 +40,7 @@ ColumnLayout {
         c[k] = t === "boolean" ? String(v) === "1" : t === "number" ? Number(v) : String(v)
         o = c
         if (k === "ventanas") Theme.glass = Number(v) / 100
+        if (k === "botones") Theme.derecha = v === "derecha"
         ask(["set", k, String(v)], k)
     }
     function concentrar(min) { dnd = min >= 0; orden(min >= 0 ? "@focus:" + min : "@focusoff") }
@@ -214,6 +215,10 @@ ColumnLayout {
                     MouseArea { id: p; anchors.fill: parent; hoverEnabled: true; onClicked: isla.put("acento", modelData) }
                 }
             }
+        }
+        TextRow {
+            width: parent.width; label: "Botones de ventana"
+            GSeg { pairs: [["Izquierda", "izquierda"], ["Derecha", "derecha"]]; value: isla.o.botones || "izquierda"; onPicked: v => isla.put("botones", v) }
         }
         Deslizar { label: "Opacidad de ventanas"; desde: 20; hasta: 100; valor: isla.o.ventanas || 62; unidad: " %"; onCambiado: v => isla.put("ventanas", Math.round(v)) }
     }

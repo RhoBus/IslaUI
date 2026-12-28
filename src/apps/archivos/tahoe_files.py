@@ -3494,6 +3494,15 @@ class NavButton(QToolButton):
         p.drawPath(path)
 
 
+def botones_derecha():
+    """Lado del semáforo elegido en Configuración de Isla."""
+    try:
+        with open(os.path.expanduser("~/.config/islaui/botones")) as f:
+            return f.read().startswith("derecha")
+    except OSError:
+        return False
+
+
 class TrafficLights(QWidget):
     COLORS = [("#FF5F57", "#E14640"), ("#FEBC2E", "#DFA123"), ("#28C840", "#1DAD2B")]
 
@@ -3501,10 +3510,12 @@ class TrafficLights(QWidget):
         super().__init__(win)
         self.win = win
         self.hover = False
+        self.derecha = botones_derecha()
         self.setFixedSize(62, 22)
 
     def _rects(self):
-        return [QRectF(3 + i * 20, 5, 12.5, 12.5) for i in range(3)]
+        # orden de la lista: cerrar, minimizar, maximizar; a la derecha, cerrar queda en la esquina
+        return [QRectF(3 + i * 20, 5, 12.5, 12.5) for i in ((2, 0, 1) if self.derecha else (0, 1, 2))]
 
     def enterEvent(self, e):
         self.hover = True
@@ -6323,6 +6334,9 @@ class MainWindow(QWidget):
                     and S.kwin.available() != S.theme.is_glass:
                 S.apply_theme()
             if hasattr(self, "lights"):
+                if self.lights.derecha != botones_derecha():
+                    self.lights.derecha = not self.lights.derecha
+                    self.apply_visibility()
                 self.lights.update()
             for tab in self.tabs():
                 for p in tab.panes:
@@ -6619,12 +6633,18 @@ class MainWindow(QWidget):
         self.pathbar.setVisible(c["show_pathbar"])
         self.statusbar.setVisible(c["show_statusbar"])
         self.bottom.setVisible(c["show_pathbar"] or c["show_statusbar"])
-        if not c["show_sidebar"] and not self.native:
+        derecha = hasattr(self, "lights") and self.lights.derecha
+        if not c["show_sidebar"] and not self.native and not derecha:
             # semáforos en la barra de herramientas si la barra lateral está oculta
             self.toolbar.layout().setContentsMargins(84, 9, 12, 7)
         else:
             self.toolbar.layout().setContentsMargins(12, 9, 12, 7)
-        if hasattr(self, "lights"):
+        if not self.native:     # sin semáforo arriba, la barra lateral empieza antes
+            self.side_top.setFixedHeight(8 if derecha else 44)
+        if derecha:
+            self.toolbar.layout().addWidget(self.lights, 0, Qt.AlignmentFlag.AlignVCenter)
+            self.lights.show()
+        elif hasattr(self, "lights"):
             if c["show_sidebar"]:
                 self.side_top.layout().insertWidget(0, self.lights, 0, Qt.AlignmentFlag.AlignVCenter)
             else:

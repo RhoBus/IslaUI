@@ -143,6 +143,11 @@ for b in sorted(glob.glob("/sys/class/power_supply/BAT*")):
 
 photo = os.path.expanduser("~/.config/dynamic-island/equipo.png")
 d["photo"] = photo if os.path.exists(photo) else ""
+try:
+    with open(os.path.expanduser("~/.config/islaui/botones")) as f:
+        d["botones"] = f.read().strip()
+except OSError:
+    d["botones"] = "izquierda"
 texto = json.dumps(d)
 try:      # para enseñarlo al instante la próxima vez
     os.makedirs(os.path.expanduser("~/.cache/islaui"), exist_ok=True)

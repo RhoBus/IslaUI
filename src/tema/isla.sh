@@ -151,7 +151,7 @@ marca() {
     cp "$here/marca/islaui.svg" "$data/islaui/islaui.svg"
     set_key kcm-about-distrorc General LogoPath "$data/islaui/islaui.svg"
     set_key kcm-about-distrorc General Name IslaUI
-    set_key kcm-about-distrorc General Version 1.0
+    set_key kcm-about-distrorc General Version 1.1
     set_key kcm-about-distrorc General Variant "Basada en $(distro) y KDE Plasma"
     [ -e "$marca_prev" ] || printf '%s\n%s\n' "$(kreadconfig6 --file ksplashrc --group KSplash --key Theme)" "$(kreadconfig6 --file ksplashrc --group KSplash --key Engine)" > "$marca_prev"
     rm -rf "$data/plasma/look-and-feel/org.islaui.desktop"
@@ -229,8 +229,14 @@ activar)
     set_key kdeglobals KDE widgetStyle isla
     set_key kwinrc org.kde.kdecoration2 library "$(deco_name)"
     set_key kwinrc org.kde.kdecoration2 theme Isla
-    set_key kwinrc org.kde.kdecoration2 ButtonsOnLeft XIA
-    set_key kwinrc org.kde.kdecoration2 ButtonsOnRight ""
+    # el lado del semáforo se elige en Configuración de Isla
+    if [ "$(cat "$cfg/islaui/botones" 2>/dev/null)" = derecha ]; then
+        set_key kwinrc org.kde.kdecoration2 ButtonsOnLeft ""
+        set_key kwinrc org.kde.kdecoration2 ButtonsOnRight IAX
+    else
+        set_key kwinrc org.kde.kdecoration2 ButtonsOnLeft XIA
+        set_key kwinrc org.kde.kdecoration2 ButtonsOnRight ""
+    fi
     set_key kwinrc org.kde.kdecoration2 BorderSize None
     set_key kwinrc org.kde.kdecoration2 BorderSizeAuto false
     set_key konsolerc "Desktop Entry" DefaultProfile Isla.profile

@@ -223,7 +223,7 @@ Window {
             x: 10; y: 10; width: 212; height: parent.height - 20; radius: 20
             color: Qt.alpha(win.ink, 0.06); border.width: 1; border.color: Qt.alpha(win.ink, 0.08)
             Rectangle {
-                x: 16; y: 16; width: 14; height: 14; radius: 7; color: "#ff5f57"
+                x: win.o.botones === "derecha" ? marco.width - 42 : 16; y: 16; width: 14; height: 14; radius: 7; color: "#ff5f57"; z: 9
                 Text { anchors.centerIn: parent; visible: cerrar.containsMouse; text: "×"; color: "#80000000"; font.pixelSize: 13; font.weight: Font.Bold }
                 MouseArea { id: cerrar; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true; onClicked: win.dismiss() }
             }

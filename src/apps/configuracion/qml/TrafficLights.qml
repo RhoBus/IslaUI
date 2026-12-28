@@ -14,12 +14,14 @@ Row {
 
     HoverHandler { id: hover }
 
+    readonly property var lista: [
+        { c: "#ff5f57", e: "#e0443e", k: "close" },
+        { c: "#febc2e", e: "#dea123", k: "min" },
+        { c: "#28c840", e: "#1aab29", k: "max" }
+    ]
     Repeater {
-        model: [
-            { c: "#ff5f57", e: "#e0443e", k: "close" },
-            { c: "#febc2e", e: "#dea123", k: "min" },
-            { c: "#28c840", e: "#1aab29", k: "max" }
-        ]
+        // a la derecha, cerrar queda en la esquina
+        model: Theme.derecha ? [tl.lista[1], tl.lista[2], tl.lista[0]] : tl.lista
         delegate: Rectangle {
             id: dot
             width: 13; height: 13; radius: 6.5

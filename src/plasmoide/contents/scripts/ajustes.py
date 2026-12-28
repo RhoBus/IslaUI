@@ -9,7 +9,7 @@ data = os.environ.get("XDG_DATA_HOME") or home + "/.local/share"
 FILE = cfg + "/islaui/ajustes.json"
 MARCA = data + "/islaui/aviso-version.json"     # la última versión vista (avisos.py)
 BASE = {"dockTamano": 52, "dockZoom": 0.55, "dockCristal": 0.30, "acento": "", "apariencia": "oscuro",
-        "claroDesde": 7, "claroHasta": 19, "repo": "Yulian7G/IslaUI", "avisos": True, "stage": False,
+        "botones": "izquierda", "claroDesde": 7, "claroHasta": 19, "repo": "Yulian7G/IslaUI", "avisos": True, "stage": False,
         "capturas": True, "sonidos": True, "fotosVideos": True, "esq_tl": "nada", "esq_tr": "nada", "esq_bl": "nada", "esq_br": "nada"}
 # ---------- rendimiento ----------
 OPCIONES = ("ahorro", "blurSuave", "animRapidas", "fondosQuietos")
@@ -124,6 +124,16 @@ def glass(value=None):
     ini.set("General", "glass", str(max(20, min(100, int(value)))))
     with open(path, "w") as f:
         ini.write(f, space_around_delimiters=False)
+
+def botones(lado):
+    """Semáforo a la izquierda o a la derecha: barra de KWin (y con ella GTK y Chrome) y apps de Isla."""
+    os.makedirs(cfg + "/islaui", exist_ok=True)
+    with open(cfg + "/islaui/botones", "w") as f:
+        f.write(lado + "\n")
+    izq, der = ("", "IAX") if lado == "derecha" else ("XIA", "")
+    for clave, valor in (("ButtonsOnLeft", izq), ("ButtonsOnRight", der)):
+        run("kwriteconfig6", "--notify", "--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", clave, valor)
+    run("busctl", "--user", "call", "org.kde.KWin", "/KWin", "org.kde.KWin", "reconfigure")
 
 def themed():
     return os.path.exists(data + "/color-schemes/IslaClaro.colors")
@@ -273,6 +283,9 @@ def main():
             run("plasma-apply-colorscheme", "--accent-color", value)
         elif key == "apariencia" and value in ("oscuro", "claro", "auto"):
             o[key] = value
+        elif key == "botones" and value in ("izquierda", "derecha"):
+            o[key] = value
+            botones(value)
         elif key == "repo" and re.fullmatch(r"([\w.-]+/[\w.-]+)?", value):
             o[key] = value
         if key in OPCIONES:
