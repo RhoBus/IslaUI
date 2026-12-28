@@ -13,41 +13,30 @@
  },
  {
   "version": "1.3",
+  "novedades": []
+ },
+ {
+  "version": "1.4",
   "novedades": [
    {
-    "color": "#ff9f0a",
-    "titulo": "Adiós a las ventanas dobles",
-    "texto": "Si la isla quedó puesta dos veces, ahora se deja una sola."
+    "color": "#6a5cff",
+    "titulo": "Nueva animación al actualizar",
+    "texto": "Un cuadro de luz rodea la versión mientras se busca y se instala."
    },
    {
-    "color": "#ff5f57",
-    "titulo": "Semáforo a tu gusto",
-    "texto": "Elige en Configuración de Isla si los botones de ventana van a la izquierda o a la derecha."
+    "color": "#ff375f",
+    "titulo": "Sonido del cargador",
+    "texto": "Al conectar suena solo el de IslaUI y al desconectar hay silencio."
    },
    {
-    "color": "#0a84ff",
-    "titulo": "Volumen y brillo más fluidos",
-    "texto": "El indicador sigue la tecla al momento y aparece más rápido."
-   },
-   {
-    "color": "#30d158",
-    "titulo": "Centro de control más limpio",
-    "texto": "El brillo del teclado solo aparece en equipos que tienen luz de teclado."
-   },
-   {
-    "color": "#a855f7",
-    "titulo": "Botones con nombre",
-    "texto": "Deja el ratón sobre un botón redondo del centro de control para ver qué hace."
+    "color": "#14b8a6",
+    "titulo": "Actualización más fluida",
+    "texto": "El avance ya no se queda clavado mientras compila."
    },
    {
     "color": "#30d158",
-    "titulo": "Actualizaciones más a la vista",
-    "texto": "IslaUI busca versiones nuevas cada 30 minutos y al abrir la página de actualizaciones."
-   },
-   {
-    "color": "#0a84ff",
-    "titulo": "Bienvenida corregida",
-    "texto": "Las novedades de cada versión vuelven a mostrarse con su texto."
+    "titulo": "Rendimiento y estabilidad",
+    "texto": "Se mejoró el rendimiento y la estabilidad de IslaUI."
    }
   ]
  }

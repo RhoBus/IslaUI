@@ -55,7 +55,7 @@ def main():
     guardar(ESTADO, estado)
     env = dict(os.environ, ISLAUI_SILENCIOSO="1")
     error = ""
-    proc = subprocess.Popen(["bash", os.path.join(carpeta, "instalador", "motor.sh"), "instalar", *partes],
+    proc = subprocess.Popen(["nice", "-n", "10", "bash", os.path.join(carpeta, "instalador", "motor.sh"), "instalar", *partes],
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                             env=env, text=True, errors="replace")
     listo = False

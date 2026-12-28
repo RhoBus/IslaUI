@@ -151,7 +151,7 @@ marca() {
     cp "$here/marca/islaui.svg" "$data/islaui/islaui.svg"
     set_key kcm-about-distrorc General LogoPath "$data/islaui/islaui.svg"
     set_key kcm-about-distrorc General Name IslaUI
-    set_key kcm-about-distrorc General Version 1.3
+    set_key kcm-about-distrorc General Version "$(sed -n 's/.*"Version": *"\([^"]*\)".*/\1/p' "$here/../plasmoide/metadata.json")"
     set_key kcm-about-distrorc General Variant "Basada en $(distro) y KDE Plasma"
     [ -e "$marca_prev" ] || printf '%s\n%s\n' "$(kreadconfig6 --file ksplashrc --group KSplash --key Theme)" "$(kreadconfig6 --file ksplashrc --group KSplash --key Engine)" > "$marca_prev"
     rm -rf "$data/plasma/look-and-feel/org.islaui.desktop"
