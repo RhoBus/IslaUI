@@ -10,7 +10,18 @@ Item {
     property Item target
     property bool running: false
     property int interval: 33
-    readonly property bool ok: impl.status === Loader.Ready
+    property bool apagado: false
+    readonly property bool ok: impl.status === Loader.Ready && !apagado
+    // modo.js no avisa de sus cambios: se mira cada poco; al apagar se retira el desenfoque pedido
+    Timer {
+        interval: 1500; repeat: true; running: true; triggeredOnStart: true
+        onTriggered: {
+            if (frost.apagado === Modo.sinBlur) return
+            if (Modo.sinBlur && impl.status === Loader.Ready && frost.target) impl.item.apply(frost.target, [])
+            frost.last = ""
+            frost.apagado = Modo.sinBlur
+        }
+    }
     property string last: ""
     property int ticks: 0
 

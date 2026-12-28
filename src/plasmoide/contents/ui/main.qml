@@ -50,15 +50,12 @@ PlasmoidItem {
         }
     }
 
-    // si Better Blur DX dejó de cargar (Plasma actualizado), vuelve el desenfoque de KDE
-    Timer {
-        interval: 20000; running: true
-        onTriggered: ctl.run("f=\"${XDG_DATA_HOME:-$HOME/.local/share}/islaui/betterblur.sh\"; if [ -f \"$f\" ]; then bash \"$f\" revisar; fi")
-    }
 
     // ---------------- Ajustes de IslaUI ----------------
     property var prefs: ({})
-    onPrefsChanged: Modo.ligero = prefs.ahorro === true
+    onPrefsChanged: { Modo.ligero = prefs.ahorro === true; Modo.sinBlur = prefs.sinBlur === true }
+    // «Animaciones rápidas»: las gotas duran menos de la mitad y sin cuello líquido
+    readonly property bool rapido: prefs.animRapidas === true
     Loader {
         id: ajustes
         active: false
@@ -1914,6 +1911,13 @@ PlasmoidItem {
     Item {
         id: compact
 
+        // señal de vida (modo rescate e instalador): va en la isla, así solo late si de verdad se ve
+        property int latidoN: 0
+        Timer {
+            interval: 5000; repeat: true; running: true; triggeredOnStart: true
+            onTriggered: ctl.run("mkdir -p \"${XDG_CACHE_HOME:-$HOME/.cache}/islaui\" && touch \"${XDG_CACHE_HOME:-$HOME/.cache}/islaui/latido\" # " + (++compact.latidoN))
+        }
+
         readonly property bool hasMedia: root.mediaActive
         readonly property bool playing: root.mStatus === "Playing"
         // copia o descarga en curso: sin música, la píldora misma muestra su progreso
@@ -2624,11 +2628,15 @@ PlasmoidItem {
                 // ---- La gota: asoma en la orilla, se estira, se desprende y se expande (y al revés al irse) ----
                 property real drop: 0
                 NumberAnimation { id: dropAnim; target: osdRoot; property: "drop" }
+                // en equipos modestos («Animaciones rápidas») no hay gota: la cápsula sale ya formada y se desvanece
+                opacity: root.rapido && !root.osdVisible ? 0 : 1
+                Behavior on opacity { enabled: root.rapido; NumberAnimation { duration: 120 } }
                 function runDrop() {
                     dropAnim.stop()
+                    if (root.rapido) { drop = 1; return }
                     dropAnim.from = drop
                     dropAnim.to = root.osdVisible ? 1 : 0
-                    dropAnim.duration = Math.max(1, Math.abs(dropAnim.to - drop) * (root.osdVisible ? 420 : 600))
+                    dropAnim.duration = Math.max(1, Math.abs(dropAnim.to - drop) * (root.osdVisible ? 420 : 600) * (root.rapido ? 0.4 : 1))
                     dropAnim.start()
                 }
                 Connections { target: root; function onOsdVisibleChanged() { osdRoot.runDrop() } }
@@ -2645,7 +2653,7 @@ PlasmoidItem {
                     cx: capWrap.cxNow
                     cy: osdRoot.height / 2
                     r: osdRoot.dropD / 2
-                    n: osdRoot.drop <= 0 ? 0 : 1 - osdRoot.phase(0.26, 0.54)
+                    n: root.rapido || osdRoot.drop <= 0 ? 0 : 1 - osdRoot.phase(0.26, 0.54)
                     tint: baseGlass.color
                 }
 
@@ -3107,7 +3115,7 @@ PlasmoidItem {
                         if (closing && td.index > 0) { side = true; tGone.start(); return }
                         tDrop.stop()
                         tDrop.from = drop; tDrop.to = closing ? 0 : 1
-                        tDrop.duration = closing ? 480 : 660
+                        tDrop.duration = (closing ? 480 : 660) * (root.rapido ? 0.4 : 1)
                         tDrop.start()
                     }
                     onClosingChanged: runDrop()

@@ -599,6 +599,20 @@ class StatusBar(QWidget):
             chip(rx, "%d × %d" % (sess.screen.columns, sess.screen.lines), right=True)
 
 
+class Grip(QWidget):
+    """Zona de agarre de un borde o esquina: la flecha solo sale donde de verdad se puede redimensionar."""
+
+    def __init__(self, win, edges, shape):
+        super().__init__(win)
+        self.edges = edges
+        self.setCursor(shape)
+
+    def mousePressEvent(self, e):
+        handle = self.window().windowHandle()
+        if e.button() == Qt.MouseButton.LeftButton and handle:
+            handle.startSystemResize(self.edges)
+
+
 class Window(QWidget):
     def __init__(self, cwd=None, argv=None):
         super().__init__()
@@ -610,7 +624,6 @@ class Window(QWidget):
         self.setWindowIcon(QIcon.fromTheme("islaui-terminal", QIcon(os.path.join(HERE, "islaui-terminal.svg"))))
         self.setWindowFlags(Qt.WindowType.Window | Qt.WindowType.FramelessWindowHint)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        self.setMouseTracking(True)
         self.resize(900, 560)
         self.apply_theme()
 
@@ -632,6 +645,13 @@ class Window(QWidget):
         inner.addWidget(self.status)
         lay.addWidget(self.body)
         self.finder = SearchBar(self)
+        L, R = Qt.Edge.LeftEdge, Qt.Edge.RightEdge
+        T, B = Qt.Edge.TopEdge, Qt.Edge.BottomEdge
+        hor, ver = Qt.CursorShape.SizeHorCursor, Qt.CursorShape.SizeVerCursor
+        diag, anti = Qt.CursorShape.SizeFDiagCursor, Qt.CursorShape.SizeBDiagCursor
+        # las esquinas van al final para quedar encima de los bordes
+        self.grips = [Grip(self, ed, shape) for ed, shape in
+                      ((L, hor), (R, hor), (T, ver), (B, ver), (T | L, diag), (T | R, anti), (B | L, anti), (B | R, diag))]
 
         for keys, fn in (("Ctrl+Shift+T", self.new_tab), ("Ctrl+Shift+W", lambda: self.close_tab(self.index())),
                          ("Ctrl+Shift+N", self.new_window), ("Ctrl+Shift+C", lambda: self.current().copy()),
@@ -746,7 +766,18 @@ class Window(QWidget):
         m = 0 if self.radius() == 0 else GRIP
         self.kwin.apply(self.windowHandle(), self.rect().adjusted(m, m, -m, -m), self.radius(), True)
 
+    def place_grips(self):
+        m, c = GRIP + 3, GRIP + 14   # grosor del borde y lado de las esquinas
+        w, h = self.width(), self.height()
+        rects = ((0, c, m, h - 2 * c), (w - m, c, m, h - 2 * c), (c, 0, w - 2 * c, m), (c, h - m, w - 2 * c, m),
+                 (0, 0, c, c), (w - c, 0, c, c), (0, h - c, c, c), (w - c, h - c, c, c))
+        for grip, rect in zip(getattr(self, "grips", ()), rects):
+            grip.setGeometry(*rect)
+            grip.setVisible(self.radius() != 0)
+            grip.raise_()
+
     def resizeEvent(self, e):
+        self.place_grips()
         super().resizeEvent(e)
         QTimer.singleShot(0, self.update_blur)
 
@@ -955,45 +986,9 @@ class Window(QWidget):
                 self.bar.sync(False)
             self.bar.update()
             self.layout().setContentsMargins(*([0 if self.radius() == 0 else GRIP] * 4))
+            self.place_grips()
             self.update()
             QTimer.singleShot(0, self.update_blur)
-
-    # ── redimensionar por el borde
-    def _edges(self, pos):
-        e = Qt.Edge(0)
-        if self.radius() == 0:
-            return e
-        m, c = GRIP + 2, GRIP + 16
-        x, y, w, h = pos.x(), pos.y(), self.width(), self.height()
-        if x < m or (x < c and (y < m or y > h - m)):
-            e |= Qt.Edge.LeftEdge
-        if x > w - m or (x > w - c and (y < m or y > h - m)):
-            e |= Qt.Edge.RightEdge
-        if y < m or (y < c and (x < m or x > w - m)):
-            e |= Qt.Edge.TopEdge
-        if y > h - m or (y > h - c and (x < m or x > w - m)):
-            e |= Qt.Edge.BottomEdge
-        return e
-
-    def mouseMoveEvent(self, e):
-        ed = self._edges(e.position())
-        left, right = bool(ed & Qt.Edge.LeftEdge), bool(ed & Qt.Edge.RightEdge)
-        top, bottom = bool(ed & Qt.Edge.TopEdge), bool(ed & Qt.Edge.BottomEdge)
-        if (left and top) or (right and bottom):
-            self.setCursor(Qt.CursorShape.SizeFDiagCursor)
-        elif (right and top) or (left and bottom):
-            self.setCursor(Qt.CursorShape.SizeBDiagCursor)
-        elif left or right:
-            self.setCursor(Qt.CursorShape.SizeHorCursor)
-        elif top or bottom:
-            self.setCursor(Qt.CursorShape.SizeVerCursor)
-        else:
-            self.unsetCursor()
-
-    def mousePressEvent(self, e):
-        ed = self._edges(e.position())
-        if ed and e.button() == Qt.MouseButton.LeftButton and self.windowHandle():
-            self.windowHandle().startSystemResize(ed)
 
 
 def parse_args(args):

@@ -12,9 +12,9 @@ BASE = {"dockTamano": 52, "dockZoom": 0.55, "dockCristal": 0.30, "acento": "", "
         "botones": "izquierda", "claroDesde": 7, "claroHasta": 19, "repo": "Yulian7G/IslaUI", "avisos": True, "stage": False,
         "capturas": True, "sonidos": True, "fotosVideos": True, "esq_tl": "nada", "esq_tr": "nada", "esq_bl": "nada", "esq_br": "nada"}
 # ---------- rendimiento ----------
-OPCIONES = ("ahorro", "blurSuave", "animRapidas", "fondosQuietos")
+OPCIONES = ("ahorro", "blurSuave", "animRapidas", "fondosQuietos", "sinBlur")
 PERFILES = {"completo": (), "equilibrado": ("ahorro", "fondosQuietos"), "ligero": OPCIONES}
-BASE.update({k: False for k in OPCIONES}, antesBlur="", antesBlurDx="", antesAnim="", perfilElegido=False)
+BASE.update({k: False for k in OPCIONES}, antesBlur="", antesBlurDx="", antesAnim="", antesSinBlur="", antesVidrio=0, perfilElegido=False)
 
 def equipo(o):
     """Qué equipo es y qué perfil le conviene."""
@@ -79,6 +79,18 @@ def rendimiento(o):
         poner_kde(o, o["blurSuave"], "antesBlurDx", "kwinrc", "Effect-better-blur-dx", "BlurStrength", "4")
     poner_kde(o, o["blurSuave"], "antesBlur", "kwinrc", "Effect-blur", "BlurStrength", "4")
     poner_kde(o, o["animRapidas"], "antesAnim", "kdeglobals", "KDE", "AnimationDurationFactor", "0.5")
+    # sin desenfoque: se apaga el efecto de KWin y las ventanas pasan a casi opacas para que se lean
+    ya = bool(o["antesSinBlur"])
+    poner_kde(o, o["sinBlur"], "antesSinBlur", "kwinrc", "Plugins", "blurEnabled", "false")
+    if o["sinBlur"] != ya:
+        if o["sinBlur"]:
+            o["antesVidrio"] = glass()
+            glass(max(o["antesVidrio"], 92))
+        elif o["antesVidrio"]:
+            glass(o["antesVidrio"])
+        run("busctl", "--user", "call", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects",
+            "unloadEffect" if o["sinBlur"] else "loadEffect", "s", "blur")
+        run("busctl", "--user", "call", "org.kde.KWin", "/KWin", "org.kde.KWin", "reconfigure")
     if antes != (o["antesBlur"], o["antesBlurDx"], o["antesAnim"]):
         run("busctl", "--user", "call", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects", "reconfigureEffect", "s", "better_blur_dx")
         run("busctl", "--user", "call", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects", "reconfigureEffect", "s", "blur")
@@ -134,6 +146,48 @@ def botones(lado):
     for clave, valor in (("ButtonsOnLeft", izq), ("ButtonsOnRight", der)):
         run("kwriteconfig6", "--notify", "--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", clave, valor)
     run("busctl", "--user", "call", "org.kde.KWin", "/KWin", "org.kde.KWin", "reconfigure")
+
+# ---------- varios monitores ----------
+def plasma(js):
+    """Ejecuta un guion dentro de Plasma y devuelve lo que imprima."""
+    try:
+        r = subprocess.run(["busctl", "--user", "--json=short", "call", "org.kde.plasmashell", "/PlasmaShell",
+                            "org.kde.PlasmaShell", "evaluateScript", "s", js], capture_output=True, text=True, timeout=20)
+        return json.loads(r.stdout)["data"][0]
+    except (OSError, ValueError, LookupError, subprocess.TimeoutExpired):
+        return ""
+
+# La pantalla 0 de Plasma es la principal. La isla puede estar en un escritorio o en un panel.
+JS_BASE = """var id = "org.local.dynamicisland";
+var ds = desktopsForActivity(currentActivity()), ps = panels();
+"""
+
+def monitores():
+    salida = plasma(JS_BASE + """var actual = -1;
+ds.concat(ps).forEach(function (c) { if (actual < 0 && c.widgets(id).length) actual = c.screen });
+for (var i = 0; i < screenCount; i++) { var g = screenGeometry(i); print("m " + i + " " + g.width + " " + g.height + "\\n") }
+print("a " + actual + "\\n");""")
+    lista, actual = [], 0
+    for linea in salida.split("\n"):
+        v = linea.split()
+        if len(v) == 4 and v[0] == "m":
+            lista.append({"n": int(v[1]), "medida": "%s×%s" % (v[2], v[3])})
+        elif len(v) == 2 and v[0] == "a":
+            actual = int(v[1])
+    return {"monitores": lista, "monitor": actual}
+
+def mover(n):
+    """Pasa la isla (con su dock) a otra pantalla. Primero se pone en la nueva y luego se quita de la vieja."""
+    plasma(JS_BASE + """var n = %d;
+var enPanel = ps.filter(function (p) { return p.widgets(id).length });
+if (n < screenCount && enPanel.length) enPanel[0].screen = n;
+else {
+    var destino = ds.filter(function (d) { return d.screen === n })[0];
+    if (destino) {
+        if (!destino.widgets(id).length) destino.addWidget(id);
+        ds.forEach(function (d) { if (d.screen !== n) d.widgets(id).forEach(function (w) { w.remove() }) });
+    }
+}""" % n)
 
 def themed():
     return os.path.exists(data + "/color-schemes/IslaClaro.colors")
@@ -262,6 +316,9 @@ def main():
     o = load()
     if what == "set" and len(sys.argv) == 4:
         key, value = sys.argv[2], sys.argv[3]
+        if key == "monitor" and value.isdigit():
+            mover(int(value))
+            return out(o)
         if key == "ventanas":
             glass(value)
         elif key == "bloqueo":
@@ -298,17 +355,14 @@ def main():
     elif what == "perfil" and len(sys.argv) == 3 and sys.argv[2] in PERFILES:
         o.update({k: k in PERFILES[sys.argv[2]] for k in OPCIONES})
         o["perfilElegido"] = True
-        # en Ligero manda el desenfoque de KDE; al salir de Ligero vuelve el que tenías
-        if sys.argv[2] == "ligero":
-            betterblur("apagar")
-        elif betterblur() == "apagado":
-            betterblur("encender")
         rendimiento(o)
         save(o)
         out(o)
     elif what == "betterblur" and len(sys.argv) == 3:
         betterblur("encender" if sys.argv[2] == "1" else "apagar")
         out(o)
+    elif what == "monitores":
+        print(json.dumps(monitores()))
     elif what == "equipo":
         print(json.dumps(equipo(o)))
     elif what == "horario":

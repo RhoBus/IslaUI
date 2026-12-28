@@ -39,5 +39,45 @@
     "texto": "Se mejoró el rendimiento y la estabilidad de IslaUI."
    }
   ]
+ },
+ {
+  "version": "1.5",
+  "novedades": [
+   {
+    "color": "#0a84ff",
+    "titulo": "Elige tu monitor",
+    "texto": "Con dos pantallas, decide en Configuración de Isla en cuál van la isla y el dock."
+   },
+   {
+    "color": "#ff9f0a",
+    "titulo": "Modo rescate",
+    "texto": "Si la isla falla y te quedas sin panel, vuelve uno y te pregunta si quieres restaurar IslaUI."
+   },
+   {
+    "color": "#14b8a6",
+    "titulo": "Reportar un problema",
+    "texto": "En Configuración de Isla, pestaña Sistema, crea un reporte para enviarlo."
+   },
+   {
+    "color": "#8e8e93",
+    "titulo": "Más estable",
+    "texto": "Se retiró Better Blur DX: ahora se usa el desenfoque de KDE."
+   },
+   {
+    "color": "#ff375f",
+    "titulo": "Desinstalar sin sustos",
+    "texto": "Al desinstalar, tu panel vuelve sin dejar la pantalla en negro."
+   },
+   {
+    "color": "#ffd60a",
+    "titulo": "Modo Ligero de verdad",
+    "texto": "El perfil Ligero ahora quita el desenfoque y simplifica las animaciones. Vuelve a elegirlo en Rendimiento."
+   },
+   {
+    "color": "#bf5af2",
+    "titulo": "Detalles pulidos",
+    "texto": "Redimensionar Terminal Isla es más fácil, y sin luz de teclado el centro de control ya no deja un hueco."
+   }
+  ]
  }
 ]

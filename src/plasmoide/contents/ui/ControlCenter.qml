@@ -25,7 +25,9 @@ Item {
     readonly property real headerH: 30
     readonly property int gridRowsVisible: Screen.height >= 1000 ? 8 : (Screen.height >= 890 ? 7 : 6)     // la fila del teclado, si cabe en la pantalla
     // si hay una fila de más, se muestra quitándole alto a las notificaciones (al editar se desplaza)
-    readonly property real extraH: !editing && gridRows > gridRowsVisible ? cell + gap : 0
+    // sin luz de teclado, la fila que quedaría vacía al final la aprovechan las notificaciones
+    readonly property real extraH: editing ? 0 : gridRows > gridRowsVisible ? cell + gap
+                                 : (kbdLeido && kbdMax <= 0 ? (gridRows - gridRowsVisible) * (cell + gap) : 0)
     readonly property real gridViewH: gridRowsVisible * cell + (gridRowsVisible - 1) * gap + extraH
     // en pantallas bajas la caja de notificaciones es más corta
     readonly property real notifFull: 12 + 20 + 6 + (Screen.height < 850 ? 72 : 120) + 12
@@ -44,6 +46,7 @@ Item {
     property int brightness: -1
     property int kbdLevel: 0         // luz del teclado: nivel actual y máximo (0 = no hay)
     property int kbdMax: 0
+    property bool kbdLeido: false    // ya se sabe si este equipo la tiene
     property bool kbdDrag: false
     property int batt: -1
     property string battStatus: ""
@@ -158,6 +161,7 @@ Item {
         var kb = (m.kbd || "").split("/")
         kbdMax = parseInt(kb[1]) || 0
         if (!kbdDrag) kbdLevel = parseInt(kb[0]) || 0
+        kbdLeido = true
         batt = (m.bat !== undefined && m.bat !== "") ? parseInt(m.bat) : -1
         battStatus = m.bats || ""
         caff = m.caff === "1"

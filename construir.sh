@@ -2,6 +2,7 @@
 # Genera instalador.sh a partir de src/ e instalador/
 set -e
 cd "$(dirname "$0")"
+[ ! -f verificar.sh ] || bash verificar.sh
 out=instalador.sh
 { cat instalador/arranque.sh; echo 'exit 0'; echo '__CARGA__'; tar cz --owner=0 --group=0 --exclude=__pycache__ src instalador; } > "$out"
 chmod +x "$out"

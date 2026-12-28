@@ -40,6 +40,39 @@ esperar_plasma() {
     done
     return 1
 }
+# ¿la isla se ve de verdad? Toca este archivo cada 15 s solo cuando ya está dibujada
+isla_viva() {
+    local desde f i
+    desde=$(date +%s); f="${XDG_CACHE_HOME:-$HOME/.cache}/islaui/latido"
+    for i in $(seq "${1:-45}"); do
+        [ "$(stat -c %Y "$f" 2>/dev/null || echo 0)" -lt "$desde" ] || return 0
+        sleep 1
+    done
+    return 1
+}
+# al desinstalar nunca se deja a nadie sin escritorio: se comprueba y, si hace falta, se arregla
+paneles() {
+    busctl --user --json=short call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s 'print(panels().length)' 2>/dev/null \
+        | sed -n 's/.*"data":\["\([0-9]*\).*/\1/p'
+}
+asegurar_escritorio() {
+    local n
+    esperar_plasma && n=$(paneles)
+    if [ -z "$n" ]; then        # Plasma no levanta con esa configuración: escritorio de fábrica
+        systemctl --user stop plasma-plasmashell
+        mv "$cfg/plasma-org.kde.plasma.desktop-appletsrc" "$cfg/plasma-org.kde.plasma.desktop-appletsrc.fallida" 2>/dev/null
+        systemctl --user reset-failed plasma-plasmashell 2>/dev/null
+        systemctl --user start plasma-plasmashell
+        esperar_plasma && n=$(paneles)
+    fi
+    if [ "$n" = 0 ]; then
+        plasma 'var p = new Panel; p.location = "bottom"; p.height = 44;
+["org.kde.plasma.kickoff", "org.kde.plasma.icontasks", "org.kde.plasma.marginsseparator",
+ "org.kde.plasma.systemtray", "org.kde.plasma.digitalclock"].forEach(function (w) { p.addWidget(w) })'
+        n=$(paneles)
+    fi
+    [ -n "$n" ] && [ "$n" != 0 ] || echo "@@AVISO No pude comprobar tu panel. Si ves la pantalla vacía, reinicia el equipo."
+}
 plasma() { busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s "$1" >/dev/null; }
 
 # huella de lo que se compila o copia en cada parte: al actualizar solo se repite lo que cambió
@@ -51,8 +84,6 @@ huella() {
     marca) set -- src/tema/arranque src/tema/marca src/tema/fastfetch src/tema/isla.sh ;;
     bloqueo) set -- src/bloqueo ;;
     chrome) set -- src/tema/isla.sh ;;
-    betterblur)     # depende también de la versión de KWin
-        { cat "$dir/src/tema/betterblur.sh"; plasmashell --version; } 2>/dev/null | cksum; return ;;
     *) return 1 ;;
     esac
     (cd "$dir" && find "$@" -type f ! -name '*.pyc' | LC_ALL=C sort | xargs cat | cksum)
@@ -64,7 +95,7 @@ echo "=== IslaUI $(date) : $*"
 accion=$1; shift
 # «perfil:ligero» no es una parte: es el rendimiento elegido en el instalador
 perfil=""
-for a in "$@"; do shift; case "$a" in perfil:*) perfil=${a#perfil:} ;; *) set -- "$@" "$a" ;; esac; done
+for a in "$@"; do shift; case "$a" in betterblur) ;; perfil:*) perfil=${a#perfil:} ;; *) set -- "$@" "$a" ;; esac; done
 ajustes="$dir/src/plasmoide/contents/scripts/ajustes.py"
 case "$accion" in
 instalar)
@@ -85,6 +116,10 @@ instalar)
             [ -e "$cfg/dynamic-island/osd.antes" ] || kreadconfig6 --file plasmarc --group OSD --key Enabled > "$cfg/dynamic-island/osd.antes"
             kwriteconfig6 --notify --file plasmarc --group OSD --key Enabled false
             sh "$dir/src/plasmoide/contents/scripts/cargador.sh" poner || true
+            # Better Blur DX ya no se usa: quien lo tenía pasa al desenfoque de KDE
+            bash "$dir/src/tema/betterblur.sh" apagar || true
+            rm -f "$data/islaui/betterblur.sh"
+            sh "$dir/src/plasmoide/contents/scripts/rescate.sh" poner || echo "@@AVISO No se pudo activar el modo rescate"
             sh "$dir/src/plasmoide/contents/scripts/spotlight-atajo.sh" poner || echo "@@AVISO No se pudo poner Faro en lugar de KRunner"
             sh "$dir/src/plasmoide/contents/scripts/voz.sh" motor || echo "@@AVISO No se pudo preparar la voz del asistente"
             ;;
@@ -107,11 +142,6 @@ instalar)
             paso "Marca IslaUI y pantalla de inicio"
             bash "$dir/src/tema/isla.sh" marca || flojo "No se pudo aplicar la marca"
             ;;
-        betterblur)
-            paso "Better Blur DX: descarga y compilación (tarda unos minutos)"
-            bash "$dir/src/tema/betterblur.sh" poner || { ok=; echo "@@AVISO Better Blur DX no se instaló: sigue el desenfoque de KDE"; }
-            cp "$dir/src/tema/betterblur.sh" "$data/islaui/betterblur.sh" 2>/dev/null || true
-            ;;
         bloqueo)
             paso "Pantalla de bloqueo y menú de apagado"
             bash "$dir/src/bloqueo/bloqueo.sh" poner || { ok=; echo "@@AVISO No se pudo poner el bloqueo: sigue el de Plasma"; }
@@ -128,29 +158,34 @@ instalar)
             [ -e "$cfg/dynamic-island/appletsrc.antes" ] || { [ -e "$f" ] && cp "$f" "$cfg/dynamic-island/appletsrc.antes"; }
             systemctl --user reset-failed plasma-plasmashell 2>/dev/null
             systemctl --user restart plasma-plasmashell; esperar_plasma || fallo "Plasma no respondió"
-            plasma "var d=desktops()[0]; if (d.widgets('$id').length === 0) d.addWidget('$id')" || fallo "No se pudo añadir la barra"
+            plasma "var ds=desktopsForActivity(currentActivity()); var hay=ds.concat(panels()).some(function(c){return c.widgets('$id').length>0}); if (!hay) (ds.filter(function(d){return d.screen===0})[0] || ds[0]).addWidget('$id')" || fallo "No se pudo añadir la barra"
             sh "$dir/src/plasmoide/contents/scripts/una-sola.sh" || true
             ;;
         panel)
             paso "Retirando el panel de Plasma (queda una copia)"
-            plasma "panels().forEach(function(p){ p.remove() })" || fallo "No se pudo retirar el panel"
+            # nunca se quita el panel sin haber visto la isla: nadie debe quedarse solo con el fondo
+            if isla_viva; then
+                plasma "panels().forEach(function(p){ p.remove() })" || fallo "No se pudo retirar el panel"
+            else
+                ok=; echo "@@AVISO La isla no llegó a mostrarse: se dejó tu panel de Plasma. Manda un reporte (Configuración de Isla → Sistema)."
+            fi
             ;;
         esac
         [ -z "$ok" ] || anotar "$parte" || true
     done
     # lo instalado queda apuntado para las actualizaciones (colocar la barra y quitar el panel son de una sola vez)
     mkdir -p "$data/islaui"
-    { cat "$data/islaui/partes" 2>/dev/null; printf '%s\n' "$@"; } | grep -vxE 'barra|panel' | awk '!v[$0]++' > "$tmp/partes"
+    { cat "$data/islaui/partes" 2>/dev/null; printf '%s\n' "$@"; } | grep -vxE 'barra|panel|betterblur' | awk '!v[$0]++' > "$tmp/partes"
     cp "$tmp/partes" "$data/islaui/partes"
     [ -z "$perfil" ] || python3 -B "$ajustes" perfil "$perfil" >/dev/null || echo "@@AVISO No se pudo aplicar el perfil de rendimiento"
-    # si lo marcaste a mano aun en Ligero, se respeta
-    case " $* " in *" betterblur "*) [ "$perfil" != ligero ] || python3 -B "$ajustes" betterblur 1 >/dev/null || true ;; esac
     systemctl --user reset-failed plasma-plasmashell 2>/dev/null
     systemctl --user restart plasma-plasmashell
+    systemctl --user restart islaui-rescate.service 2>/dev/null || true
     ;;
 desinstalar)
     total=3
     paso "Devolviendo tu tema anterior"
+    sh "$dir/src/plasmoide/contents/scripts/rescate.sh" quitar || true     # antes de quitar nada
     python3 -B "$ajustes" perfil completo >/dev/null 2>&1 || true      # desenfoque y animaciones como estaban
     bash "$dir/src/tema/isla.sh" quitar || fallo "No se pudo quitar el tema"
     paso "Quitando Dynamic Island"
@@ -171,16 +206,20 @@ desinstalar)
     rm -rf "$data/dynamic-island/blur"
     rm -f "$data/applications/org.islaui.instalador.desktop"
     paso "Recuperando tu panel"
+    rc="$cfg/plasma-org.kde.plasma.desktop-appletsrc"
     copia="$cfg/dynamic-island/appletsrc.antes"
+    systemctl --user stop plasma-plasmashell
     if [ -e "$copia" ]; then
-        systemctl --user stop plasma-plasmashell
-        cp "$copia" "$cfg/plasma-org.kde.plasma.desktop-appletsrc" && rm -f "$copia"
-        systemctl --user reset-failed plasma-plasmashell 2>/dev/null
-        systemctl --user start plasma-plasmashell
-    else
-        systemctl --user reset-failed plasma-plasmashell 2>/dev/null
-        systemctl --user restart plasma-plasmashell
+        # la copia solo sirve si tiene un panel y no lleva la isla; si no, dejaría el escritorio vacío
+        if grep -qE '^plugin=org\.kde\.panel' "$copia" && ! grep -q "$id" "$copia"; then
+            cp "$rc" "$cfg/dynamic-island/appletsrc.isla" 2>/dev/null
+            cp "$copia" "$rc"
+        fi
+        mv "$copia" "$copia.usada"
     fi
+    systemctl --user reset-failed plasma-plasmashell 2>/dev/null
+    systemctl --user start plasma-plasmashell
+    asegurar_escritorio
     ;;
 *) fallo "Acción desconocida" ;;
 esac

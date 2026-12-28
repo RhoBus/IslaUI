@@ -1,5 +1,6 @@
 #!/bin/bash
-# Better Blur DX (GPL, de xarblu y otros) como reemplazo del desenfoque de KDE.
+# IslaUI ya no instala Better Blur DX. Esto queda para devolver el desenfoque de KDE (apagar) y para
+# borrar lo que instalaron versiones anteriores al desinstalar (quitar).
 #   betterblur.sh poner | quitar | revisar | apagar | encender
 # Solo funciona con la versión de KWin contra la que se compiló: se compila en cada equipo y,
 # si deja de cargar, «revisar» vuelve al desenfoque de KDE.

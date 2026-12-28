@@ -14,8 +14,9 @@ ColumnLayout {
     readonly property bool hay: Backend.fileExists(script)
     property var o: ({})
     property var equipo: ({})
+    property var pantallas: ({ monitores: [], monitor: 0 })
     readonly property var nombres: ({ completo: "Completo", equilibrado: "Equilibrado", ligero: "Ligero" })
-    readonly property var perfiles: ({ completo: [], equilibrado: ["ahorro", "fondosQuietos"], ligero: ["ahorro", "blurSuave", "animRapidas", "fondosQuietos"] })
+    readonly property var perfiles: ({ completo: [], equilibrado: ["ahorro", "fondosQuietos"], ligero: ["ahorro", "blurSuave", "animRapidas", "fondosQuietos", "sinBlur"] })
     readonly property string perfil: {
         var puestas = ["ahorro", "blurSuave", "animRapidas", "fondosQuietos"].filter(k => o[k] === true).join()
         return Object.keys(perfiles).find(n => perfiles[n].slice().sort().join() === puestas.split(",").filter(Boolean).sort().join()) || ""
@@ -43,6 +44,10 @@ ColumnLayout {
         if (k === "botones") Theme.derecha = v === "derecha"
         ask(["set", k, String(v)], k)
     }
+    function moverA(n) {
+        pantallas = { monitores: pantallas.monitores, monitor: n }
+        ask(["set", "monitor", String(n)], "monitor")
+    }
     function concentrar(min) { dnd = min >= 0; orden(min >= 0 ? "@focus:" + min : "@focusoff") }
 
     Connections {
@@ -64,6 +69,7 @@ ColumnLayout {
         o = parse(Backend.run("python3", [script, "get"])) || ({})
         equipo = parse(Backend.run("python3", [script, "equipo"])) || ({})
         dnd = String(Backend.readConfig("dynamicislandrc", ["General"], "dnd", "false")) === "true"
+        pantallas = parse(Backend.run("python3", [script, "monitores"])) || pantallas
         entrar()
     }
 
@@ -154,14 +160,9 @@ ColumnLayout {
     Tarjeta {
         de: 6; orden: 1; visible: isla.hay && isla.tab === 6
         Si { first: true; label: "Ahorro en segundo plano"; sub: "La barra revisa la música y el desenfoque con menos frecuencia."; activo: isla.o.ahorro === true; onCambiar: v => isla.put("ahorro", v ? "1" : "0") }
+        Si { label: "Sin desenfoque"; sub: "Fondos casi opacos. Es lo que más aligera."; activo: isla.o.sinBlur === true; onCambiar: v => isla.put("sinBlur", v ? "1" : "0") }
         Si { label: "Desenfoque suave"; sub: "Menos trabajo para la gráfica."; activo: isla.o.blurSuave === true; onCambiar: v => isla.put("blurSuave", v ? "1" : "0") }
-        Si { label: "Animaciones de ventanas más rápidas"; activo: isla.o.animRapidas === true; onCambiar: v => isla.put("animRapidas", v ? "1" : "0") }
-        Si {
-            visible: !!isla.equipo.betterblur
-            label: "Better Blur DX"; sub: "Apagado usa el desenfoque de KDE, más ligero."
-            activo: isla.equipo.betterblur === "activo" || isla.equipo.betterblur === "pendiente"
-            onCambiar: v => isla.ask(["betterblur", v ? "1" : "0"], "betterblur")
-        }
+        Si { label: "Animaciones más rápidas"; activo: isla.o.animRapidas === true; onCambiar: v => isla.put("animRapidas", v ? "1" : "0") }
         Si { label: "Fondos quietos en la Terminal"; sub: "Se aplica al abrirla de nuevo."; activo: isla.o.fondosQuietos === true; onCambiar: v => isla.put("fondosQuietos", v ? "1" : "0") }
     }
 
@@ -214,6 +215,14 @@ ColumnLayout {
                     Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
                     MouseArea { id: p; anchors.fill: parent; hoverEnabled: true; onClicked: isla.put("acento", modelData) }
                 }
+            }
+        }
+        TextRow {
+            width: parent.width; label: "Monitor de la isla y el dock"
+            visible: isla.pantallas.monitores.length > 1
+            GSeg {
+                pairs: isla.pantallas.monitores.map(m => [(m.n === 0 ? "Principal" : "Monitor " + (m.n + 1)) + " · " + m.medida, String(m.n)])
+                value: String(isla.pantallas.monitor); onPicked: v => isla.moverA(Number(v))
             }
         }
         TextRow {
@@ -337,6 +346,11 @@ ColumnLayout {
             width: parent.width; label: "Bloqueo y apagado de IslaUI"
             sub: isla.o.bloqueo === true ? "Instalado" : "No instalado"
             GButton { visible: isla.o.bloqueo === true; text: "Quitar"; onClicked: isla.put("bloqueo", "0") }
+        }
+        TextRow {
+            width: parent.width; label: "Reportar un problema"
+            sub: "Crea un archivo en Descargas y lo abre. Revísalo antes de enviarlo."
+            GButton { text: "Crear reporte"; onClicked: Backend.launch("sh", [isla.script.replace("ajustes.py", "reporte.sh"), "abrir"]) }
         }
     }
 }

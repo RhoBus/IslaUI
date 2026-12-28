@@ -310,6 +310,11 @@ quitar)
     fi
     echo "Se pide tu contraseña para borrar el estilo:"
     rm -f "$envfile"
+    # la sesión abierta aún recuerda el estilo Isla: sin olvidarlo, Plasma busca un módulo ya borrado
+    # y arranca sin paneles (pantalla en negro) hasta reiniciar
+    unset QT_QUICK_CONTROLS_STYLE QT_STYLE_OVERRIDE
+    dbus-update-activation-environment QT_QUICK_CONTROLS_STYLE=org.kde.desktop >/dev/null 2>&1 || true
+    systemctl --user unset-environment QT_QUICK_CONTROLS_STYLE QT_STYLE_OVERRIDE 2>/dev/null || true
     sudo rm -f "$(plugins)/styles/libisla.so"
     sudo rm -rf "$(qmldir)/Isla"
     sudo sh -c 'rm -f "$1"/org.kde.isla*.so' _ "$(plugins)/org.kde.kdecoration3"

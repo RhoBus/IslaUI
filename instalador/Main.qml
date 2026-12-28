@@ -44,14 +44,7 @@ Window {
     readonly property var equipo: { try { return JSON.parse(motor.equipo) } catch (e) { return ({}) } }
     property string perfil: equipo.actual === "personalizado" ? "" : (equipo.actual || equipo.recomendado || "completo")
     property int antes: 1                // la pantalla desde la que se llegó al rendimiento
-    // Better Blur DX va desactivado en equipos modestos, salvo que lo marques tú
-    property bool dxManual: false
-    function ajustarDx() {
-        if (dxManual) return
-        for (var i = 0; i < options.count; i++)
-            if (options.get(i).key === "betterblur") options.setProperty(i, "on", (perfil || equipo.recomendado) !== "ligero")
-    }
-    onPerfilChanged: ajustarDx()
+    // lo experimental (el bloqueo) viene sin marcar: lo activa quien quiera probarlo
     function preguntar() { antes = page; page = 5 }
     property int back: 1                 // a dónde vuelve «Atrás» desde las opciones
     readonly property var features: [
@@ -72,10 +65,8 @@ Window {
     function choose(update) {
         for (var i = 0; i < options.count; i++) {
             var k = options.get(i).key
-            options.setProperty(i, "on", !(update && (k === "barra" || k === "panel")))
+            options.setProperty(i, "on", k !== "bloqueo" && !(update && (k === "barra" || k === "panel")))
         }
-        dxManual = false
-        ajustarDx()
     }
 
     function start(args) {
@@ -124,9 +115,8 @@ Window {
         ListElement { key: "isla"; name: "Dynamic Island"; desc: "Barra superior, dock, centro de control, avisos y asistente (Beta)"; on: true }
         ListElement { key: "apps"; name: "Aplicaciones de Isla"; desc: "Configuración, Archivos y Terminal, ancladas al dock"; on: true }
         ListElement { key: "desenfoque"; name: "Desenfoque de cristal"; desc: "El fondo se ve difuminado tras la barra y los menús"; on: true }
-        ListElement { key: "betterblur"; name: "Better Blur DX"; desc: "Reemplaza el desenfoque de KDE. Se descarga de GitHub y se compila; pide contraseña"; on: true }
         ListElement { key: "tema"; name: "Tema Isla en las aplicaciones"; desc: "Ventanas, semáforo, controles e iconos. Pide contraseña"; on: true }
-        ListElement { key: "bloqueo"; name: "Bloqueo y apagado"; desc: "Pantalla de bloqueo y menú de apagado de cristal"; on: true }
+        ListElement { key: "bloqueo"; name: "Bloqueo y apagado (experimental)"; desc: "Pantalla de bloqueo de cristal. Probada en pocos equipos"; on: false }
         ListElement { key: "marca"; name: "Marca IslaUI"; desc: "Logo, «Acerca de» y pantalla de arranque animada"; on: true }
         ListElement { key: "chrome"; name: "Google Chrome con semáforo"; desc: "Cierra Chrome antes de instalar"; on: true }
         ListElement { key: "barra"; name: "Colocar la barra y el dock"; desc: "Añade Dynamic Island a tu escritorio"; on: true }
@@ -295,7 +285,7 @@ Window {
                             }
                             MouseArea {
                                 anchors.fill: parent; enabled: usable; cursorShape: Qt.PointingHandCursor
-                                onClicked: { if (key === "betterblur") win.dxManual = true; options.setProperty(index, "on", !on) }
+                                onClicked: { options.setProperty(index, "on", !on) }
                             }
                         }
                     }
@@ -323,7 +313,7 @@ Window {
                     Repeater {
                         model: [["completo", "Completo", "#0a84ff", "Todos los efectos: cristal intenso, animaciones normales y colores en movimiento."],
                                 ["equilibrado", "Equilibrado", "#30d158", "Se ve igual, pero la barra trabaja menos en segundo plano y la Terminal deja quietos sus colores."],
-                                ["ligero", "Ligero", "#ff9f0a", "Además, desenfoque suave de KDE (sin Better Blur DX) y animaciones de ventanas más rápidas. Para equipos modestos."]]
+                                ["ligero", "Ligero", "#ff9f0a", "Además, sin desenfoque y animaciones más rápidas. Para equipos modestos."]]
                         delegate: Rectangle {
                             id: opcion
                             required property var modelData

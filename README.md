@@ -6,6 +6,13 @@
 
 IslaUI es una interfaz para KDE Plasma 6 con una Dynamic Island, dock propio, centro de control y un tema de cristal para las aplicaciones.
 
+## Versiones
+
+- **Estable:** la última versión publicada. Es la que se ofrece en «Actualizaciones».
+- **Beta:** marcada como *Pre-release* en GitHub. Trae novedades sin probar del todo y puede fallar.
+
+IslaUI se ha probado sobre todo en Fedora KDE. El **bloqueo propio** es experimental y viene sin marcar.
+
 ## Instalar
 
 1. **[⬇ Descarga instalador.sh](https://github.com/Yulian7G/IslaUI/releases/latest/download/instalador.sh)**
@@ -121,10 +128,6 @@ La de Plasma se cierra en un segundo, así que IslaUI pone la suya (unos 5 segun
 ```bash
 ~/.local/share/islaui/arranque/islaui-arranque
 ```
-
-## Better Blur DX
-
-El instalador puede reemplazar el desenfoque de KDE por [Better Blur DX](https://github.com/xarblu/kwin-effects-better-blur-dx) (GPL, proyecto de terceros): descarga la versión 2.6.0 desde GitHub y la compila en tu equipo. Si una actualización de Plasma hace que deje de cargar, vuelve solo el desenfoque de KDE; ejecuta el instalador otra vez para recompilarlo. En equipos modestos (perfil Ligero) viene desmarcado, y elegir Ligero lo apaga si ya estaba puesto.
 
 ## Rendimiento
 
