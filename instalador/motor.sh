@@ -129,6 +129,7 @@ instalar)
             systemctl --user reset-failed plasma-plasmashell 2>/dev/null
             systemctl --user restart plasma-plasmashell; esperar_plasma || fallo "Plasma no respondió"
             plasma "var d=desktops()[0]; if (d.widgets('$id').length === 0) d.addWidget('$id')" || fallo "No se pudo añadir la barra"
+            sh "$dir/src/plasmoide/contents/scripts/una-sola.sh" || true
             ;;
         panel)
             paso "Retirando el panel de Plasma (queda una copia)"

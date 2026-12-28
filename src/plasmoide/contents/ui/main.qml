@@ -38,6 +38,9 @@ PlasmoidItem {
         startWait()
     }
 
+    // si la isla quedó puesta dos veces, se deja una (ver una-sola.sh)
+    Timer { interval: 8000; running: true; onTriggered: ctl.run("sh \"" + root.scriptDir + "/una-sola.sh\" # " + Date.now()) }
+
     // versión nueva: avisos.py decide si toca mirar (cada 30 min) y si ya se avisó; va aparte para esperar el clic
     Timer {
         interval: 90000; running: true; repeat: true

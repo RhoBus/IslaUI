@@ -5,7 +5,25 @@
  },
  {
   "version": "1.1",
+  "novedades": []
+ },
+ {
+  "version": "1.2",
+  "novedades": []
+ },
+ {
+  "version": "1.3",
   "novedades": [
+   {
+    "color": "#ff9f0a",
+    "titulo": "Adiós a las ventanas dobles",
+    "texto": "Si la isla quedó puesta dos veces, ahora se deja una sola."
+   },
+   {
+    "color": "#ff5f57",
+    "titulo": "Semáforo a tu gusto",
+    "texto": "Elige en Configuración de Isla si los botones de ventana van a la izquierda o a la derecha."
+   },
    {
     "color": "#0a84ff",
     "titulo": "Volumen y brillo más fluidos",
@@ -15,26 +33,16 @@
     "color": "#30d158",
     "titulo": "Centro de control más limpio",
     "texto": "El brillo del teclado solo aparece en equipos que tienen luz de teclado."
-   }
-  ]
- },
- {
-  "version": "1.2",
-  "novedades": [
-   {
-    "color": "#ff5f57",
-    "titulo": "Semáforo a tu gusto",
-    "texto": "Elige en Configuración de Isla si los botones de ventana van a la izquierda o a la derecha."
-   },
-   {
-    "color": "#30d158",
-    "titulo": "Actualizaciones más a la vista",
-    "texto": "IslaUI busca versiones nuevas cada 30 minutos y al abrir la página de actualizaciones."
    },
    {
     "color": "#a855f7",
     "titulo": "Botones con nombre",
     "texto": "Deja el ratón sobre un botón redondo del centro de control para ver qué hace."
+   },
+   {
+    "color": "#30d158",
+    "titulo": "Actualizaciones más a la vista",
+    "texto": "IslaUI busca versiones nuevas cada 30 minutos y al abrir la página de actualizaciones."
    },
    {
     "color": "#0a84ff",
