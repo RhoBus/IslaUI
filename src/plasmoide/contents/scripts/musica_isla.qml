@@ -962,7 +962,7 @@ ApplicationWindow {
                 Behavior on opacity { NumberAnimation { duration: 260 } }
                 readonly property bool suyo: estante.elegido !== null && win.actual !== null && estante.elegido.k === win.claveAlbum(win.actual)
                 anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: pildora.top; anchors.bottomMargin: 12 - 16 * (1 - opacity)
-                width: fila.implicitWidth + 24; height: 46
+                width: filaCd.implicitWidth + 24; height: 46
                 Behavior on width { NumberAnimation { duration: 320; easing.type: Easing.OutBack } }
                 escena: laEscena
                 plano: win.modesto
@@ -970,7 +970,7 @@ ApplicationWindow {
                 clip: true
                 MouseArea { anchors.fill: parent }
                 Row {
-                    id: fila
+                    id: filaCd
                     anchors.centerIn: parent; spacing: 12
                     Capsulita { text: "‹"; Accessible.name: "Álbum anterior"; enabled: estante.sel > 0; onClicked: estante.pasar(-1) }
                     Label { anchors.verticalCenter: parent.verticalCenter; text: (estante.sel + 1) + " / " + win.albumes.length; color: "#80ffffff"; font.pixelSize: 11 }
