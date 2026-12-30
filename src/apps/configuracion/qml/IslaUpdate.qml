@@ -155,9 +155,9 @@ Column {
     }
 
     Item {
-        width: parent.width; height: 250
+        width: parent.width; height: 200
         Nubes {
-            anchors.centerIn: parent
+            anchors.centerIn: parent; anchors.verticalCenterOffset: -20
             width: 340; height: 200; nube: 250
             ronda: u.trabajando
             fuerza: u.trabajando ? 0.55 : 0.34
@@ -165,7 +165,7 @@ Column {
             colores: u.estado === "listo" ? u.verdes : u.colores
         }
         NumeroVersion {
-            anchors.centerIn: parent
+            anchors.centerIn: parent; anchors.verticalCenterOffset: -20      // cerca de la píldora
             tam: 180
             texto: u.numero
             scale: u.estado === "buscando" ? 0.94 : 1
@@ -183,7 +183,7 @@ Column {
         // confeti al actualizar
         Item {
             id: fiesta
-            x: parent.width / 2 - 150; y: -15; width: 300; height: 300
+            x: parent.width / 2 - 150; y: -40; width: 300; height: 300
             property real f: 0
             NumberAnimation { id: confeti; target: fiesta; property: "f"; from: 0; to: 1; duration: 1700; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] }
             visible: f > 0 && f < 1

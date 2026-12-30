@@ -109,13 +109,13 @@ Rectangle {
             }
             NumeroVersion {
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: 160; tam: 280
+                y: 112; tam: 280
                 texto: w.version
             }
             Rectangle {   // que no quede duda: es una beta
                 visible: w.beta
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: 438
+                y: 434
                 width: sello.implicitWidth + 32; height: 34; radius: 17
                 color: "#33ff9f0a"; border.color: "#99ff9f0a"
                 Label { id: sello; anchors.centerIn: parent; text: "Estás en una versión BETA"; color: Theme.dark ? "#ffb340" : "#8a5300"; font.pixelSize: 14; font.weight: Font.Bold }
@@ -127,7 +127,7 @@ Rectangle {
             }
             Label {
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: 490
+                y: 492
                 text: w.beta ? "¿Algo falla? Repórtalo desde IslaUI → Sistema." : "Más fluida, más bonita, más tuya."
                 color: Theme.sub; font.pixelSize: 18
             }
