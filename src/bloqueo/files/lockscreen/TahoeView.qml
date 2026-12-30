@@ -67,7 +67,7 @@ Item {
         anchors.fill: parent
         visible: view.showClock
         property real clockY: view.height * 0.105 - (view.active ? 6 * view.u : 0)
-        Behavior on clockY { NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
+        Behavior on clockY { NumberAnimation { duration: 840; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
 
         // sin fondo disponible: texto blanco normal
         ClockTexts { v: view; y: clockLayer.clockY; visible: view.glassSource === null; col: Qt.rgba(1, 1, 1, 0.92) }
@@ -163,7 +163,7 @@ Item {
                         width: Math.max(height, (parent.width - 2 * Math.round(2 * view.u)) * Math.max(0, Math.min(100, view.batteryPercent)) / 100)
                         radius: Math.round(2.8 * view.u)
                         color: batt.fillCol
-                        Behavior on width { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
+                        Behavior on width { NumberAnimation { duration: 480; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
                     }
                     Glyph {
                         visible: view.batteryCharging
@@ -197,8 +197,8 @@ Item {
         y: parent.height - height - Math.round(170 * view.u) + (view.active ? 0 : Math.round(26 * view.u))
         opacity: view.active ? 1 : 0
         visible: opacity > 0.01
-        Behavior on y { NumberAnimation { duration: 620; easing.type: Easing.OutCubic } }
-        Behavior on opacity { NumberAnimation { duration: view.active ? 380 : 260; easing.type: Easing.OutCubic } }
+        Behavior on y { NumberAnimation { duration: 740; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
+        Behavior on opacity { NumberAnimation { duration: view.active ? 380 : 260; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] } }
 
         // --- avatar ---
         Item {
@@ -206,7 +206,7 @@ Item {
             width: Math.round(96 * view.u); height: width
             anchors.horizontalCenter: parent.horizontalCenter
             scale: view.active ? 1 : 0.78
-            Behavior on scale { NumberAnimation { duration: 620; easing.type: Easing.OutBack; easing.overshoot: 1.5 } }
+            Behavior on scale { NumberAnimation { duration: 620; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
 
             Rectangle {
                 id: avatarBg
@@ -284,7 +284,7 @@ Item {
             Behavior on color { ColorAnimation { duration: 180 } }
             Behavior on border.color { ColorAnimation { duration: 180 } }
             scale: pass.activeFocus ? 1.0 : 0.985
-            Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
+            Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] } }
 
             TextInput {
                 id: pass
@@ -329,7 +329,7 @@ Item {
                 opacity: pass.text.length > 0 ? 1 : 0
                 scale: pass.text.length > 0 ? 1 : 0.5
                 Behavior on opacity { NumberAnimation { duration: 180 } }
-                Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutBack; easing.overshoot: 2 } }
+                Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] } }
                 Behavior on color { ColorAnimation { duration: 120 } }
                 Glyph {
                     anchors.centerIn: parent
@@ -380,7 +380,7 @@ Item {
         spacing: Math.round(34 * view.u)
         opacity: view.active ? 1 : 0
         visible: opacity > 0.01
-        transform: Translate { y: view.active ? 0 : Math.round(18 * view.u); Behavior on y { NumberAnimation { duration: 620; easing.type: Easing.OutCubic } } }
+        transform: Translate { y: view.active ? 0 : Math.round(18 * view.u); Behavior on y { NumberAnimation { duration: 740; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } } }
         Behavior on opacity { NumberAnimation { duration: view.active ? 420 : 240 } }
 
         Action { v: view; visible: view.canSuspend; label: view.tr("Suspender", "Sleep"); icon: view.pMoon; onClicked: view.suspendClicked() }
@@ -405,7 +405,7 @@ Item {
             border.width: 1
             border.color: v.rim
             scale: am.pressed ? 0.92 : (am.containsMouse ? 1.08 : 1)
-            Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
+            Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] } }
             Behavior on color { ColorAnimation { duration: 140 } }
             Glyph {
                 anchors.centerIn: parent

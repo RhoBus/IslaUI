@@ -66,7 +66,7 @@ Item {
     readonly property string mArtist: host ? host.mArtist : ""
     property real bigVol: host && host.bigVol !== undefined ? host.bigVol : 0.5
     property real pprog: page === "player" ? 1 : 0
-    Behavior on pprog { NumberAnimation { duration: page === "player" ? 1000 : 260; easing.type: Easing.OutCubic } }
+    Behavior on pprog { NumberAnimation { duration: page === "player" ? 1000 : 260; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] } }
     function pst(d) { return Math.max(0, Math.min(1, (pprog - d) / 0.45)) }
     function svg(n, col) { return host && host.osdSvg ? host.osdSvg(n, col) : "" }
     onHasMediaChanged: if (!hasMedia && page === "player") page = "main"
@@ -100,7 +100,7 @@ Item {
         engine: "executable"
         onNewData: (source, data) => disconnectSource(source)
     }
-    function run(c) { runner.connectSource(c) }
+    function run(c) { runner.connectSource(c.indexOf("playerctl ") === 0 && cc.host ? cc.host.pc + c.slice(10) : c) }
     function closeCC() { if (host) host.ccOpen = false }
     function shq(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'" }
 
@@ -735,7 +735,7 @@ Item {
         id: gl
         property bool isGlass: true
         property bool tinted: false
-        LiquidRim { radius: gl.radius }
+        LiquidRimVivo { radius: gl.radius }
         readonly property color fg: Kirigami.Theme.textColor
         readonly property color hl: Kirigami.Theme.highlightColor
         color: "transparent"
@@ -749,7 +749,7 @@ Item {
             anchors.fill: parent
             radius: parent.radius
             opacity: gl.tinted ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] } }
             border.width: 1
             border.color: Qt.rgba(1, 1, 1, 0.45)
             gradient: Gradient {
@@ -779,7 +779,7 @@ Item {
         radius: height / 2
         tinted: active && fillWhenActive
         scale: pma.pressed ? 0.97 : 1.0
-        Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: 170; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
 
         MouseArea {
             id: pma
@@ -880,7 +880,7 @@ Item {
         }
         tinted: active
         scale: cma.pressed ? 0.92 : 1.0
-        Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: 170; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
         Rectangle {
             anchors.fill: parent
             radius: parent.radius
@@ -921,7 +921,7 @@ Item {
             height: tma.pressed ? 12 : 8
             radius: height / 2
             color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.22)
-            Behavior on height { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+            Behavior on height { NumberAnimation { duration: 170; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
             Rectangle {
                 width: Math.max(parent.height, ts.shown * parent.width)
                 height: parent.height
@@ -929,7 +929,7 @@ Item {
                 color: Kirigami.Theme.textColor
                 Behavior on width {
                     enabled: !tma.pressed
-                    NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                    NumberAnimation { duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] }
                 }
             }
         }
@@ -975,8 +975,8 @@ Item {
             }
             border.width: 1
             border.color: "#ccffffff"
-            Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutBack; easing.overshoot: 1.3 } }
-            Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+            Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
+            Behavior on width { NumberAnimation { duration: 170; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
         }
         MouseArea { id: tgm; anchors.fill: parent; onClicked: tg.toggled() }
     }
@@ -1658,7 +1658,7 @@ Item {
                 clip: cc.gridRows * (cc.cell + cc.gap) - cc.gap + edge > height + 1    // también mientras cambia de alto
                 contentWidth: width
                 contentHeight: Math.max(height, cc.gridRows * (cc.cell + cc.gap) - cc.gap + (scrolls ? 2 * edge : 0))
-                Behavior on height { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                Behavior on height { NumberAnimation { duration: 310; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
                 interactive: !cc.dragging && contentHeight > height
                 boundsBehavior: Flickable.StopAtBounds
                 Behavior on contentHeight { NumberAnimation { duration: 250 } }
@@ -1695,11 +1695,11 @@ Item {
                             scale: dragging ? 1.06 : 1
                             opacity: sl ? (dragging ? 0.92 : 1) : 0
                             rotation: (cc.editing && !dragging) ? wob : 0
-                            Behavior on x { enabled: cc.settled && !tile.dragging; NumberAnimation { duration: 340; easing.type: Easing.OutCubic } }
-                            Behavior on y { enabled: cc.settled && !tile.dragging; NumberAnimation { duration: 340; easing.type: Easing.OutCubic } }
-                            Behavior on width { enabled: cc.settled; NumberAnimation { duration: 340; easing.type: Easing.OutCubic } }
-                            Behavior on height { enabled: cc.settled; NumberAnimation { duration: 340; easing.type: Easing.OutCubic } }
-                            Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                            Behavior on x { enabled: cc.settled && !tile.dragging; NumberAnimation { duration: 410; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
+                            Behavior on y { enabled: cc.settled && !tile.dragging; NumberAnimation { duration: 410; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
+                            Behavior on width { enabled: cc.settled; NumberAnimation { duration: 410; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
+                            Behavior on height { enabled: cc.settled; NumberAnimation { duration: 410; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
+                            Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
                             Behavior on opacity { NumberAnimation { duration: 220 } }
                             Behavior on rotation { enabled: !cc.editing; NumberAnimation { duration: 160 } }
 
@@ -1755,7 +1755,7 @@ Item {
                                 border.width: 2
                                 border.color: Qt.rgba(1, 1, 1, 0.9)
                                 scale: cc.editing ? 1 : 0
-                                Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack } }
+                                Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] } }
                                 Glyph { anchors.centerIn: parent; width: 12; height: 12; name: "minus"; tint: "white" }
                                 MouseArea { anchors.fill: parent; anchors.margins: -4; onClicked: cc.removeTile(tile.tid) }
                             }
@@ -1779,7 +1779,7 @@ Item {
                 opacity: cc.editing ? 1 : 0
                 visible: opacity > 0.01
                 z: 20
-                Behavior on y { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+                Behavior on y { NumberAnimation { duration: 360; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
                 Behavior on opacity { NumberAnimation { duration: 220 } }
                 Column {
                     id: addCol
@@ -1826,8 +1826,8 @@ Item {
                     width: cc.baseW - 2 * cc.pad
                     height: cc.notifH
                     radius: 28
-                    Behavior on y { enabled: cc.settled; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-                    Behavior on height { enabled: cc.settled; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                    Behavior on y { enabled: cc.settled; NumberAnimation { duration: 310; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
+                    Behavior on height { enabled: cc.settled; NumberAnimation { duration: 310; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -2117,7 +2117,7 @@ Item {
                     readonly property var n: modelData
                     readonly property bool sel: cc.wifiSel === n.ssid
                     height: sel ? 60 + 54 : 60
-                    Behavior on height { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+                    Behavior on height { NumberAnimation { duration: 290; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
                     clip: true
 
                     ListRow {
@@ -2373,7 +2373,7 @@ Item {
                     width: trayList.width
                     height: 54 + (open ? menuBox.implicitHeight + 8 : 0)
                     clip: true
-                    Behavior on height { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+                    Behavior on height { NumberAnimation { duration: 340; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
 
                     Glass {
                         id: trHead
@@ -2425,7 +2425,7 @@ Item {
                             tint: cc.fg
                             opacity: 0.6
                             rotation: trd.open ? 90 : 0
-                            Behavior on rotation { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                            Behavior on rotation { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] } }
                         }
                     }
 
@@ -2518,8 +2518,8 @@ Item {
             opacity: cc.page === "player" ? 1 : 0
             scale: cc.page === "player" ? 1 : 0.94
             transformOrigin: Item.Top
-            Behavior on opacity { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on scale { NumberAnimation { duration: 520; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
+            Behavior on opacity { NumberAnimation { duration: 300; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] } }
+            Behavior on scale { NumberAnimation { duration: 520; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
 
             // tocar debajo de la tarjeta cierra, como tocar fuera
             MouseArea { y: bp.height; width: parent.width; height: Math.max(0, parent.height - bp.height); onClicked: if (cc.host) cc.host.ccOpen = false }
@@ -2698,7 +2698,7 @@ Item {
                         opacity: cc.pst(0.08)
                         transformOrigin: Item.Center
                         scale: cc.playing ? 1.0 : 0.86
-                        Behavior on scale { NumberAnimation { duration: 620; easing.type: Easing.OutBack; easing.overshoot: 1.6 } }
+                        Behavior on scale { NumberAnimation { duration: 620; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
                         Image {
                             id: bpCoverImg
                             anchors.fill: parent
@@ -2849,7 +2849,7 @@ Item {
                             sourceSize: Qt.size(160, 160)
                             source: cc.svg("prev", Qt.rgba(1, 1, 1, 1))
                             scale: bpPv.pressed ? 0.78 : 1
-                            Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                            Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
                             MouseArea { id: bpPv; anchors.fill: parent; anchors.margins: -8; onClicked: cc.run("playerctl previous") }
                         }
                         Image {
@@ -2858,7 +2858,7 @@ Item {
                             sourceSize: Qt.size(248, 248)
                             source: cc.svg(cc.playing ? "pause" : "play", Qt.rgba(1, 1, 1, 1))
                             scale: bpPp.pressed ? 0.82 : 1
-                            Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                            Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
                             MouseArea { id: bpPp; anchors.fill: parent; anchors.margins: -8; onClicked: cc.run("playerctl play-pause") }
                         }
                         Image {
@@ -2867,7 +2867,7 @@ Item {
                             sourceSize: Qt.size(160, 160)
                             source: cc.svg("next", Qt.rgba(1, 1, 1, 1))
                             scale: bpNx.pressed ? 0.78 : 1
-                            Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                            Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
                             MouseArea { id: bpNx; anchors.fill: parent; anchors.margins: -8; onClicked: cc.run("playerctl next") }
                         }
                     }

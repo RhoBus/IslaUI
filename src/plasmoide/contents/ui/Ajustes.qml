@@ -1,5 +1,6 @@
 // Ajustes de IslaUI: ventana de cristal con barra lateral. Cada cambio se guarda y se aplica al momento.
 import QtQuick
+import "turno.js" as Turno
 import QtQuick.Window
 import QtQuick.Shapes
 import org.kde.kirigami as Kirigami
@@ -9,6 +10,7 @@ Window {
     id: win
     property string scriptDir: ""
     property var host: null
+    Component.onCompleted: if (host && host.pinScreen) host.pinScreen(win)
     property var o: ({})
     property string aviso: ""
     property string pagina: ""
@@ -24,7 +26,7 @@ Window {
     readonly property color accent: Kirigami.Theme.highlightColor
     property int n: 0
     function q(t) { return "'" + String(t).replace(/'/g, "'\\''") + "'" }
-    function sh(cmd) { exec.connectSource(cmd + " # " + (++n)) }
+    function sh(cmd) { exec.connectSource(cmd + " # " + Turno.s("ajustes:27")) }
     function ask(args) { sh("python3 " + q(scriptDir + "/ajustes.py") + " " + args) }
     function put(k, v) {
         // el control se mueve ya; el script confirma después
@@ -35,7 +37,7 @@ Window {
     }
 
     // ---------- abrir, cambiar de apartado y cerrar ----------
-    property real reveal: 0
+    property real reveal: 1
     property int seccion: 0
     signal entrar()
     readonly property var secciones: [
@@ -49,17 +51,11 @@ Window {
     ]
     onSeccionChanged: { flick.contentY = 0; entrar() }
     function open() {
-        aviso = ""; pagina = ""; ask("get"); closing.stop()
-        if (!visible) reveal = 0
-        show(); raise(); requestActivate(); appear.restart(); entrar()
+        aviso = ""; pagina = ""; ask("get")
+        // abrir y cerrar los anima KWin, igual que las demás ventanas
+        show(); raise(); requestActivate(); entrar()
     }
-    function dismiss() { appear.stop(); closing.restart() }
-    NumberAnimation { id: appear; target: win; property: "reveal"; to: 1; duration: 380; easing.type: Easing.OutBack; easing.overshoot: 0.9 }
-    SequentialAnimation {
-        id: closing
-        NumberAnimation { target: win; property: "reveal"; to: 0; duration: 170; easing.type: Easing.InCubic }
-        ScriptAction { script: win.close() }
-    }
+    function dismiss() { close() }
 
     P5Support.DataSource {
         id: exec
@@ -76,7 +72,7 @@ Window {
         }
     }
     Shortcut { sequence: "Escape"; onActivated: win.dismiss() }
-    Frost { id: glassOk; target: backdrop; running: win.visible; interval: appear.running || closing.running ? 16 : 100 }
+    Frost { id: glassOk; target: backdrop; running: win.visible; interval: 33 }
 
     // ---------- piezas ----------
     component Glifo: Item {
@@ -113,7 +109,7 @@ Window {
             id: llega
             PropertyAction { target: gr; property: "e"; value: 0 }
             PauseAnimation { duration: 40 + gr.orden * 70 }
-            NumberAnimation { target: gr; property: "e"; to: 1; duration: 340; easing.type: Easing.OutCubic }
+            NumberAnimation { target: gr; property: "e"; to: 1; duration: 340; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] }
         }
         Connections { target: win; function onEntrar() { llega.restart() } }
     }
@@ -141,8 +137,8 @@ Window {
             width: toque.pressed ? 30 : 24
             x: sw.activo ? sw.width - width - 3 : 3
             border.width: 1; border.color: "#22000000"
-            Behavior on x { NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 1.3 } }
-            Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+            Behavior on x { NumberAnimation { duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
+            Behavior on width { NumberAnimation { duration: 170; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
         }
         MouseArea { id: toque; anchors.fill: parent; anchors.margins: -5; onClicked: sw.cambiar(!sw.activo) }
     }
@@ -166,8 +162,8 @@ Window {
                 x: parent.width * ds.f - width / 2; y: (6 - height) / 2
                 width: mano.pressed ? 34 : 24; height: mano.pressed ? 24 : 20; radius: height / 2
                 color: mano.pressed ? "#d9ffffff" : "white"; border.width: 1; border.color: "#33000000"
-                Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutBack; easing.overshoot: 2 } }
-                Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutBack; easing.overshoot: 2 } }
+                Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] } }
+                Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] } }
             }
             MouseArea {
                 id: mano
@@ -187,7 +183,7 @@ Window {
         color: activo ? win.accent : Qt.alpha(win.ink, ma.containsMouse ? 0.18 : 0.10)
         scale: ma.pressed ? 0.93 : 1
         Behavior on color { ColorAnimation { duration: 180 } }
-        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
+        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] } }
         Text { id: t; anchors.centerIn: parent; text: texto; font.pixelSize: 13; color: activo ? "white" : win.ink }
         MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; onClicked: pulsado() }
     }
@@ -230,7 +226,7 @@ Window {
             Rectangle {
                 x: 8; y: 48 + win.seccion * 40; width: parent.width - 16; height: 36; radius: 12
                 color: win.accent
-                Behavior on y { NumberAnimation { duration: 340; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
+                Behavior on y { NumberAnimation { duration: 340; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
             }
             Repeater {
                 model: win.secciones
@@ -239,7 +235,7 @@ Window {
                     required property int index
                     x: 8; y: 48 + index * 40; width: lateral.width - 16; height: 36
                     Rectangle { anchors.fill: parent; radius: 12; color: win.ink; opacity: sobre.containsMouse && win.seccion !== index ? 0.08 : 0; Behavior on opacity { NumberAnimation { duration: 140 } } }
-                    Ficha { x: 6; anchors.verticalCenter: parent.verticalCenter; s: modelData; scale: sobre.pressed ? 0.88 : 1; Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } } }
+                    Ficha { x: 6; anchors.verticalCenter: parent.verticalCenter; s: modelData; scale: sobre.pressed ? 0.88 : 1; Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] } } }
                     Text { x: 42; anchors.verticalCenter: parent.verticalCenter; text: modelData.n; font.pixelSize: 13; color: win.seccion === index ? "white" : win.ink }
                     MouseArea { id: sobre; anchors.fill: parent; hoverEnabled: true; onClicked: win.seccion = index }
                 }
@@ -253,7 +249,7 @@ Window {
             Ficha { id: grande; width: 34; height: 34; s: win.secciones[win.seccion] }
             Text { anchors.verticalCenter: parent.verticalCenter; text: win.secciones[win.seccion].n; color: win.ink; font.pixelSize: 21; font.weight: Font.Bold }
         }
-        NumberAnimation { id: salta; target: grande; property: "scale"; from: 0.5; to: 1; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 2 }
+        NumberAnimation { id: salta; target: grande; property: "scale"; from: 0.5; to: 1; duration: 420; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] }
         Connections { target: win; function onEntrar() { salta.restart() } }
 
         Flickable {
@@ -282,7 +278,7 @@ Window {
                                         border.width: 3; border.color: modo.sel ? win.accent : "transparent"
                                         Behavior on border.color { ColorAnimation { duration: 220 } }
                                         scale: elige.pressed ? 0.94 : elige.containsMouse ? 1.04 : 1
-                                        Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack } }
+                                        Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] } }
                                         Row {
                                             x: 6; y: 6
                                             Repeater {
@@ -327,9 +323,9 @@ Window {
                                         readonly property bool sel: (win.o.acento || "#0a84ff") === modelData
                                         width: 28; height: 28
                                         Rectangle { anchors.centerIn: parent; width: 30; height: 30; radius: 15; color: "transparent"; border.width: 2; border.color: color_.modelData; opacity: color_.sel ? 1 : 0; scale: color_.sel ? 1 : 0.6
-                                            Behavior on opacity { NumberAnimation { duration: 200 } } Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 2 } } }
+                                            Behavior on opacity { NumberAnimation { duration: 200 } } Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] } } }
                                         Rectangle { anchors.centerIn: parent; width: color_.sel ? 20 : 24; height: width; radius: width / 2; color: color_.modelData; scale: punto.containsMouse ? 1.12 : 1
-                                            Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.OutBack } } Behavior on scale { NumberAnimation { duration: 160 } } }
+                                            Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } } Behavior on scale { NumberAnimation { duration: 160 } } }
                                         MouseArea { id: punto; anchors.fill: parent; hoverEnabled: true; onClicked: win.put("acento", color_.modelData) }
                                     }
                                 }
@@ -420,7 +416,7 @@ Window {
                                     }
                                     Chip {
                                         x: esq.derecha ? esq.width - width - 24 : 24; y: esq.abajo ? esq.height - height - 16 : 16
-                                        Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                                        Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
                                         texto: esq.nombres[esq.actual]; activo: esq.actual > 0
                                         onPulsado: win.put(esq.modelData, esq.acciones[(esq.actual + 1) % esq.acciones.length])
                                     }

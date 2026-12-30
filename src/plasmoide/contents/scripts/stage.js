@@ -1,5 +1,5 @@
 // IslaStage de IslaUI (se carga en KWin): deja en escena la app que usas, centrada,
-// y guarda las demás; la columna de la izquierda las muestra.
+// y guarda las demás de esa pantalla; la columna de la izquierda las muestra.
 function ventana(w) {
     return w && w.normalWindow && !w.skipTaskbar && !w.deleted;
 }
@@ -26,6 +26,7 @@ function escena(activa) {
     for (var i = 0; i < lista.length; i++) {
         var w = lista[i];
         if (w === activa || !ventana(w) || !aqui(w) || w.minimized || !w.minimizable) continue;
+        if (w.output !== activa.output) continue;   // cada pantalla tiene su escena
         if (w.resourceClass.toString() === activa.resourceClass.toString()) continue;   // misma app: juntas
         w.minimized = true;
     }

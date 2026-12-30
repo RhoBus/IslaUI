@@ -282,6 +282,8 @@ void ModuleWindow::updateBlur()
     const QRegion region = QRegion(path.toFillPolygon().toPolygon()).intersected(r);
     KWindowEffects::enableBlurBehind(wh, true, region);
     KWindowEffects::enableBackgroundContrast(wh, true, 1.0, 1.0, 1.6, region);
+    // la zona nueva no se aplica hasta que la ventana vuelve a dibujarse
+    update();
 }
 
 void ModuleWindow::showEvent(QShowEvent *e)

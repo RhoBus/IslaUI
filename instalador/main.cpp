@@ -2,6 +2,8 @@
 #include <unistd.h>
 #include <QFile>
 #include <QIcon>
+#include <QJsonDocument>
+#include <QJsonObject>
 // Ventana del instalador de IslaUI: carga Main.qml, pide el desenfoque a KWin y ejecuta motor.sh
 #include <QGuiApplication>
 #include <QPainterPath>
@@ -23,6 +25,7 @@ class Motor : public QObject
     Q_PROPERTY(QString distro READ distro CONSTANT)
     Q_PROPERTY(QString actualizar READ actualizar CONSTANT)
     Q_PROPERTY(QString equipo READ equipo CONSTANT)
+    Q_PROPERTY(QString version READ version CONSTANT)
 public:
     explicit Motor(const QString &dir) : m_dir(dir)
     {
@@ -50,6 +53,16 @@ public:
     QString actualizar() const { return qEnvironmentVariable("ISLAUI_ACTUALIZAR").simplified(); }
     // qué equipo es y qué perfil de rendimiento le conviene (JSON de ajustes.py)
     QString equipo() const { return qEnvironmentVariable("ISLAUI_EQUIPO"); }
+    // la versión que se va a instalar, leída de lo que viene dentro
+    QString version() const
+    {
+        QFile f(m_dir + "/src/plasmoide/metadata.json");
+        if (!f.open(QIODevice::ReadOnly))
+            return {};
+        const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
+        const QString v = o.value("KPlugin").toObject().value("Version").toString();
+        return o.value("X-IslaUI-Beta").toBool() ? v + " beta" : v;
+    }
     Q_INVOKABLE void ejecutar(const QStringList &args)
     {
         if (m_proc.state() == QProcess::NotRunning)

@@ -180,7 +180,7 @@ def do(name, args):
             n = max(0 if name == "volumen" else 1, min(100, int(args.get("porcentaje", 50))))
             return call("wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "%d%%" % n) if name == "volumen" else call("brightnessctl", "set", "%d%%" % n)
         if name == "musica" and args.get("accion") in ("play-pause", "next", "previous"):
-            return call("playerctl", args["accion"])
+            return call("sh", os.path.join(os.path.dirname(os.path.abspath(__file__)), "reproductor.sh"), args["accion"])
     except Exception as e:
         return {"resultado": "error: %s" % type(e).__name__}
     return {"resultado": "no disponible"}

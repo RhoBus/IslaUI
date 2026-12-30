@@ -576,7 +576,13 @@ Item {
                 anchors.centerIn: parent; spacing: -10
                 Image { source: "islaui.svg"; sourceSize: Qt.size(220, 220); width: 108; height: 108; anchors.horizontalCenter: parent.horizontalCenter }
                 Image { source: "nombre.png"; width: implicitWidth * 0.22; height: implicitHeight * 0.22; mipmap: true; anchors.horizontalCenter: parent.horizontalCenter }
-                Image { source: "version.png"; width: implicitWidth * 0.24; height: implicitHeight * 0.24; mipmap: true; anchors.horizontalCenter: parent.horizontalCenter }
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    height: 48; verticalAlignment: Text.AlignVCenter
+                    text: motor.version !== "" ? "Versión " + motor.version : ""
+                    color: "#e8f0ff"; font.pixelSize: 17; font.weight: Font.Medium
+                    style: Text.Raised; styleColor: "#40000000"
+                }
             }
         }
     }

@@ -765,6 +765,9 @@ class Window(QWidget):
             return
         m = 0 if self.radius() == 0 else GRIP
         self.kwin.apply(self.windowHandle(), self.rect().adjusted(m, m, -m, -m), self.radius(), True)
+        # la zona nueva no se aplica hasta que la ventana vuelve a dibujarse (Wayland): sin esto,
+        # al maximizar el desenfoque se queda con el tamaño anterior
+        self.update()
 
     def place_grips(self):
         m, c = GRIP + 3, GRIP + 14   # grosor del borde y lado de las esquinas

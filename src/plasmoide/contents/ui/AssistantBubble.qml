@@ -39,13 +39,13 @@ Item {
 
     // el ancho va un poco por delante del alto, como el reproductor de la píldora
     property real mw: open ? 1 : 0
-    Behavior on mw { NumberAnimation { duration: bubble.open ? 480 : 380; easing.type: Easing.OutBack; easing.overshoot: bubble.open ? 1.15 : 0.8 } }
+    Behavior on mw { NumberAnimation { duration: bubble.open ? 480 : 380; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
     property real mh: open ? 1 : 0
-    Behavior on mh { NumberAnimation { duration: bubble.open ? 600 : 420; easing.type: Easing.OutBack; easing.overshoot: bubble.open ? 1.3 : 0.6 } }
+    Behavior on mh { NumberAnimation { duration: bubble.open ? 600 : 420; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
     property real cardW: wantW
-    Behavior on cardW { NumberAnimation { duration: 480; easing.type: Easing.OutBack; easing.overshoot: 1.25 } }
+    Behavior on cardW { NumberAnimation { duration: 480; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
     property real cardH: wantH
-    Behavior on cardH { NumberAnimation { duration: 480; easing.type: Easing.OutBack; easing.overshoot: 1.25 } }
+    Behavior on cardH { NumberAnimation { duration: 480; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
     function clamp(x) { return Math.max(0, Math.min(1, x)) }
 
     property real phase: 0
@@ -121,7 +121,7 @@ Item {
         // vidrio líquido: deja ver lo de atrás, desenfocado
         color: Qt.alpha(bubble.tint, bubble.glassy ? 0.30 : 0.95)
         border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12)
-        LiquidRim { radius: body.radius; z: 5 }
+        LiquidRimVivo { radius: body.radius; z: 5 }
 
         MouseArea { anchors.fill: parent }
 
@@ -139,7 +139,7 @@ Item {
             x: 0
             y: bubble.listening ? parent.height * 0.16 : bubble.thinking ? parent.height * 0.04 : -22
             width: parent.width; height: bubble.listening ? 104 : bubble.thinking ? 80 : 72
-            Behavior on y { NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
+            Behavior on y { NumberAnimation { duration: 500; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
             // cresta de luz blanca con los colores de IslaUI: rosa a violeta por encima, turquesa a azul por debajo
             onPaint: {
                 var g = getContext("2d"), w = width, h = height, e = bubble.energy, t = bubble.phase

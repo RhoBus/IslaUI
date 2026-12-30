@@ -182,7 +182,7 @@ Item {
                             border.width: 1
                             border.color: Qt.alpha(Kirigami.Theme.textColor, 0.12)
                             clip: true
-                            LiquidRim { radius: parent.radius }
+                            LiquidRimVivo { radius: parent.radius }
 
                             // ---------- la cara grande, con la misma disposición que el reproductor ----------
                             Item {
@@ -395,7 +395,7 @@ Item {
             radius: height / 2
             opacity: Math.min(1, drop.s * 3)
             color: Qt.alpha(Kirigami.Theme.textColor, 0.10)
-            LiquidRim { radius: parent.radius; k: 1.45 }
+            LiquidRimVivo { radius: parent.radius; k: 1.45 }
 
             readonly property real frac: jroot.lead ? jroot.lead.frac : 0
             readonly property color ring: !jroot.lead ? "#0a84ff" : (jroot.lead.failed ? "#ff453a"

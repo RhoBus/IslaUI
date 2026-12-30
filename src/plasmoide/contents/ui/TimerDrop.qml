@@ -40,7 +40,7 @@ Item {
         scale: ma.pressed ? 0.9 : (ma.containsMouse ? 1.1 : 1)
         Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
         color: Qt.alpha(Kirigami.Theme.textColor, 0.10)
-        LiquidRim { radius: parent.radius; k: 1.45 }
+        LiquidRimVivo { radius: parent.radius; k: 1.45 }
         Canvas {
             id: arc
             anchors.centerIn: parent

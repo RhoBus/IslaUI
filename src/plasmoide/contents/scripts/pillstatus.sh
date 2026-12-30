@@ -11,7 +11,7 @@ if [ -z "$dbm" ]; then
 fi
 echo "bt=$(timeout 2 bluetoothctl show 2>/dev/null | grep -c 'Powered: yes')"
 echo "btn=$(timeout 2 bluetoothctl devices Connected 2>/dev/null | wc -l)"
-echo "vol=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null)"
+[ "$1" = n ] || echo "vol=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null)"
 echo "bat=$(cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -n1)"
 echo "bats=$(cat /sys/class/power_supply/BAT*/status 2>/dev/null | head -n1)"
 echo "tt=$(upower -i "$(upower -e 2>/dev/null | grep -i bat | head -n1)" 2>/dev/null | grep -E 'time to (empty|full)' | head -n1 | sed 's/^ *//')"

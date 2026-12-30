@@ -1,5 +1,6 @@
 // El asistente: ventana sobre todo lo demás, arriba y al centro.
 import QtQuick
+import "turno.js" as Turno
 import QtQuick.Window
 import org.kde.kirigami as Kirigami
 import org.kde.layershell as LayerShell
@@ -55,10 +56,11 @@ Window {
     LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorBottom | LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorRight
     LayerShell.Window.exclusionZone: -1
     LayerShell.Window.keyboardInteractivity: open ? LayerShell.Window.KeyboardInteractivityExclusive : LayerShell.Window.KeyboardInteractivityNone
+    Component.onCompleted: if (host && host.pinScreen) host.pinScreen(win)
 
     function q(t) { return "'" + String(t).replace(/'/g, "'\\''") + "'" }
     property int n: 0
-    function py(args) { exec.connectSource("python3 " + q(scriptDir + "/gemini.py") + " " + args + " # " + turn + " " + (++n)) }
+    function py(args) { exec.connectSource("python3 " + q(scriptDir + "/gemini.py") + " " + args + " # " + turn + " " + Turno.s("assistant:61")) }
 
     // con texto, pregunta; sin texto, espera a que escribas
     function show_(text) {
@@ -147,7 +149,7 @@ Window {
             onDismiss: win.close()
             onAskAI: win.ask("pregúntale a la IA: " + bubble.askai)
             onAsk: (text) => win.ask(text)
-            onAddKey: (provider) => { win.close(); keyExec.connectSource("python3 " + win.q(win.scriptDir + "/gemini.py") + " setkey " + provider + " # " + Date.now()) }
+            onAddKey: (provider) => { win.close(); keyExec.connectSource("python3 " + win.q(win.scriptDir + "/gemini.py") + " setkey " + provider + " # " + Turno.s("assistant:150")) }
             onGetKey: (provider) => { Qt.openUrlExternally(provider === "chatgpt" ? "https://platform.openai.com/api-keys" : "https://aistudio.google.com/apikey"); win.close() }
         }
     }

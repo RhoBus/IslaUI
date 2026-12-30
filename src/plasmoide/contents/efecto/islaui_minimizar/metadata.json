@@ -1,0 +1,18 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Authors": [{ "Name": "Julian G" }],
+        "Category": "Appearance",
+        "Description": "La ventana vuela suavemente a su icono del dock sin perder el cristal",
+        "EnabledByDefault": false,
+        "Icon": "preferences-system-windows",
+        "Id": "islaui_minimizar",
+        "License": "GPL-2.0-or-later",
+        "Name": "Minimizar de IslaUI",
+        "Version": "1.0"
+    },
+    "X-KDE-Ordering": 50,
+    "X-KWin-Exclusive-Category": "minimize",
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}

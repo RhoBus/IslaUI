@@ -340,6 +340,11 @@ Window {
                         }
                     }
                 }
+                Text {   // que se sepa antes de instalar
+                    visible: win.equipo.recomendado === "ligero"
+                    y: 354; anchors.horizontalCenter: parent.horizontalCenter; color: "#ff9f0a"; font.pixelSize: 13; font.weight: Font.DemiBold
+                    text: "Tu equipo es modesto: IslaUI funciona, pero no vas a tener una experiencia del todo fluida."
+                }
                 Text {
                     y: 382; anchors.horizontalCenter: parent.horizontalCenter; color: win.soft; font.pixelSize: 12
                     text: (win.perfil ? "" : "Se conserva tu configuración personalizada. ") + "Puedes cambiarlo cuando quieras en Configuración de Isla → IslaUI → Rendimiento."

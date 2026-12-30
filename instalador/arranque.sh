@@ -35,19 +35,19 @@ fi
 
 # paquetes según la familia de tu distro
 if command -v dnf >/dev/null; then
-    deps="gcc-c++ cmake qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtmultimedia qt6-qtsvg-devel kf6-kconfig-devel kf6-kcmutils-devel python3-pyqt6 kf6-kwindowsystem kf6-kwindowsystem-devel kf6-kcoreaddons-devel kdecoration-devel layer-shell-qt kdialog wl-clipboard playerctl brightnessctl pulseaudio-utils python3 python3-gobject"
+    deps="gcc-c++ cmake qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtmultimedia qt6-qtquick3d qt6-qtsvg-devel kf6-kconfig-devel kf6-kcmutils-devel python3-pyqt6 kf6-kwindowsystem kf6-kwindowsystem-devel kf6-kcoreaddons-devel kdecoration-devel layer-shell-qt kdialog wl-clipboard playerctl brightnessctl pulseaudio-utils python3 python3-gobject"
     tengo() { rpm -q --whatprovides "$1" >/dev/null 2>&1; }
     poner="dnf install -y"
 elif command -v apt-get >/dev/null; then
-    deps="g++ cmake qt6-base-dev qt6-declarative-dev qt6-svg-dev libkf6config-dev libkf6kcmutils-dev python3-pyqt6 python3-pyqt6.qtsvg libkf6windowsystem-dev libkf6coreaddons-dev libkdecorations3-dev qml6-module-org-kde-layershell qml6-module-qtquick-shapes qml6-module-qtmultimedia kdialog wl-clipboard playerctl brightnessctl pulseaudio-utils python3 python3-gi"
+    deps="g++ cmake qt6-base-dev qt6-declarative-dev qt6-svg-dev libkf6config-dev libkf6kcmutils-dev python3-pyqt6 python3-pyqt6.qtsvg libkf6windowsystem-dev libkf6coreaddons-dev libkdecorations3-dev qml6-module-org-kde-layershell qml6-module-qtquick-shapes qml6-module-qtmultimedia qml6-module-qtquick3d kdialog wl-clipboard playerctl brightnessctl pulseaudio-utils python3 python3-gi"
     tengo() { dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q "ok installed"; }
     poner="sh -c 'apt-get update; apt-get install -y \"\$@\"' _"
 elif command -v pacman >/dev/null; then
-    deps="gcc make cmake qt6-base qt6-declarative qt6-multimedia qt6-svg kconfig kcmutils python-pyqt6 kwindowsystem kcoreaddons kdecoration layer-shell-qt kdialog wl-clipboard playerctl brightnessctl libpulse python python-gobject"
+    deps="gcc make cmake qt6-base qt6-declarative qt6-multimedia qt6-quick3d qt6-svg kconfig kcmutils python-pyqt6 kwindowsystem kcoreaddons kdecoration layer-shell-qt kdialog wl-clipboard playerctl brightnessctl libpulse python python-gobject"
     tengo() { pacman -T "$1" >/dev/null 2>&1; }
     poner="pacman -S --needed --noconfirm"
 elif command -v zypper >/dev/null; then
-    deps="gcc-c++ cmake qt6-base-devel qt6-declarative-devel qt6-multimedia-imports qt6-svg-devel kf6-kconfig-devel kf6-kcmutils-devel python3-PyQt6 kf6-kwindowsystem-devel kf6-kcoreaddons-devel kdecoration6-devel kdialog wl-clipboard playerctl brightnessctl pulseaudio-utils python3 python3-gobject"
+    deps="gcc-c++ cmake qt6-base-devel qt6-declarative-devel qt6-multimedia-imports qt6-quick3d-imports qt6-svg-devel kf6-kconfig-devel kf6-kcmutils-devel python3-PyQt6 kf6-kwindowsystem-devel kf6-kcoreaddons-devel kdecoration6-devel kdialog wl-clipboard playerctl brightnessctl pulseaudio-utils python3 python3-gobject"
     tengo() { rpm -q --whatprovides "$1" >/dev/null 2>&1; }
     poner="zypper --non-interactive install"
 else

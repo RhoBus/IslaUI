@@ -41,7 +41,7 @@ Item {
         property real lado: 28
         width: lado; height: lado
         scale: tm.pressed ? 0.82 : 1
-        Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutBack } }
+        Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] } }
         Canvas {
             id: tc
             anchors.fill: parent
@@ -66,7 +66,7 @@ Item {
         readonly property bool ready: img.status === Image.Ready
         Image { id: img; anchors.fill: parent; source: parent.source; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize.width: 700; visible: false; layer.enabled: true }
         Rectangle { id: mask; anchors.fill: parent; radius: parent.radius; visible: false; layer.enabled: true }
-        MultiEffect { anchors.fill: parent; source: img; maskEnabled: true; maskSource: mask; visible: parent.ready }
+        MultiEffect { anchors.fill: parent; source: img; maskEnabled: true; maskSource: mask; maskThresholdMin: 0.5; maskSpreadAtMin: 1; visible: parent.ready }
     }
     component Aro: Item {
         id: aro
@@ -78,7 +78,7 @@ Item {
             id: cv
             width: 84; height: 84
             property real shown: aro.valor
-            Behavior on shown { NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
+            Behavior on shown { NumberAnimation { duration: 700; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] } }
             onShownChanged: requestPaint()
             onPaint: {
                 var c = getContext("2d"); c.reset(); c.lineWidth = 8; c.lineCap = "round"
@@ -265,7 +265,7 @@ Item {
             Letra { anchors.right: parent.right; anchors.rightMargin: 20; y: 12; text: parent.pct + "%"; font.pixelSize: 24; font.weight: Font.DemiBold }
             Rectangle {
                 x: 20; y: 52; width: parent.width - 40; height: 22; radius: 11; color: Qt.alpha(Kirigami.Theme.textColor, 0.14)
-                Rectangle { width: Math.max(22, parent.width * parent.parent.pct / 100); height: 22; radius: 11; color: parent.parent.pct <= 20 ? "#ff453a" : "#30d158"; Behavior on width { NumberAnimation { duration: 500; easing.type: Easing.OutCubic } } }
+                Rectangle { width: Math.max(22, parent.width * parent.parent.pct / 100); height: 22; radius: 11; color: parent.parent.pct <= 20 ? "#ff453a" : "#30d158"; Behavior on width { NumberAnimation { duration: 500; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] } } }
             }
         }
         // ----- música -----
@@ -299,7 +299,7 @@ Item {
                     Image { id: wash; anchors.fill: parent; source: music.art; sourceSize: Qt.size(48, 48); fillMode: Image.PreserveAspectCrop; smooth: true; asynchronous: true }
                     Rectangle { anchors.fill: parent; color: "#000000"; opacity: wash.status === Image.Ready ? 0.45 : 0.12 }
                 }
-                MultiEffect { anchors.fill: parent; source: tintSrc; maskEnabled: true; maskSource: tintMask; blurEnabled: wash.status === Image.Ready; blur: 1; blurMax: 48; autoPaddingEnabled: false }
+                MultiEffect { anchors.fill: parent; source: tintSrc; maskEnabled: true; maskSource: tintMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1; blurEnabled: wash.status === Image.Ready; blur: 1; blurMax: 48; autoPaddingEnabled: false }
                 opacity: face.frosted || !face.solid ? 0.64 : 0.94
             }
             // portada
@@ -310,7 +310,7 @@ Item {
                 radius: face.v === 1 ? 16 : 10
                 source: face.kind === "music" ? music.art : ""
                 scale: music.on && face.host.mStatus === "Playing" ? 1 : 0.9      // como Apple Music al pausar
-                Behavior on scale { NumberAnimation { duration: 420; easing.type: Easing.OutBack } }
+                Behavior on scale { NumberAnimation { duration: 420; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] } }
                 Rectangle {
                     anchors.fill: parent; radius: cover.radius; visible: !cover.ready; color: "#33ffffff"
                     Text { anchors.centerIn: parent; text: "\u266b"; color: "white"; font.pixelSize: parent.width * 0.42 }

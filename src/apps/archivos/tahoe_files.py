@@ -81,6 +81,11 @@ DBUS_SERVICE = "io.github.TahoeFiles"
 
 HOME = os.path.normpath(os.path.expanduser("~"))
 USER = os.path.basename(HOME)
+try:        # el mismo lector de carátulas de Música de Isla (install.sh lo copia junto a la app)
+    import musica_biblioteca as biblioteca_musica
+except ImportError:
+    biblioteca_musica = None
+
 XDG_DATA = os.environ.get("XDG_DATA_HOME") or os.path.join(HOME, ".local/share")
 XDG_CONFIG = os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config")
 XDG_CACHE = os.environ.get("XDG_CACHE_HOME") or os.path.join(HOME, ".cache")
@@ -805,7 +810,18 @@ class Config(dict):
 
 # ════════════════════════════════════════════════════════════════════ miniaturas / caché asíncrona
 def thumbable(mime):
-    return mime.startswith("image/") or mime.startswith("video/") or mime == "application/pdf"
+    return (mime.startswith("image/") or mime.startswith("video/") or mime == "application/pdf"
+            or (biblioteca_musica is not None and mime.startswith("audio/")))
+
+
+def portada_musica(path):
+    """La carátula que trae la canción o, si no trae, la imagen «cover» de su carpeta."""
+    img = QImage()
+    img.loadFromData(biblioteca_musica.etiquetas(path).get("img") or b"")
+    if img.isNull():
+        url = biblioteca_musica._portada_de_carpeta(os.path.dirname(path), {})
+        img = QImage(QUrl(url).toLocalFile()) if url else img
+    return img
 
 
 def make_thumb(path, mime, size=256, save=True):
@@ -837,6 +853,8 @@ def make_thumb(path, mime, size=256, save=True):
             if sz.isValid() and (sz.width() > size or sz.height() > size):
                 r.setScaledSize(sz.scaled(size, size, Qt.AspectRatioMode.KeepAspectRatio))
             img = r.read()
+        elif mime.startswith("audio/") and biblioteca_musica is not None:
+            img = portada_musica(path)
         elif mime.startswith("video/") and shutil.which("ffmpegthumbnailer"):
             fd, tmp = tempfile.mkstemp(suffix=".png")
             os.close(fd)
@@ -3563,6 +3581,11 @@ class TrafficLights(QWidget):
                     p.drawPath(t1)
                     p.drawPath(t2)
 
+    def mousePressEvent(self, e):
+        # el botón se queda con la pulsación: si sube a la barra, empieza a mover la ventana
+        # a la vez que se maximiza, y queda a medio tamaño o corrida
+        e.accept()
+
     def mouseReleaseEvent(self, e):
         pos = e.position()
         for i, r in enumerate(self._rects()):
@@ -5914,7 +5937,7 @@ class PrefsDialog(QDialog):
         sect("Comportamiento")
         for key, text in (("single_click", "Abrir los elementos con un solo clic"),
                           ("show_hidden", "Mostrar archivos ocultos"),
-                          ("thumbnails", "Mostrar miniaturas de imágenes, vídeos y PDF"),
+                          ("thumbnails", "Mostrar miniaturas de imágenes, vídeos, música y PDF"),
                           ("warn_ext", "Avisar antes de cambiar una extensión"),
                           ("warn_empty_trash", "Avisar antes de vaciar la papelera")):
             cb = QCheckBox(text)
@@ -6315,6 +6338,9 @@ class MainWindow(QWidget):
         on = S.theme.is_glass
         r = self.frame.geometry() if on else self.rect()
         S.kwin.apply(self.windowHandle(), r, self.radius(), on)
+        # la zona nueva no se aplica hasta que la ventana vuelve a dibujarse (Wayland): sin esto,
+        # al maximizar el desenfoque se queda con el tamaño anterior
+        self.update()
 
     def showEvent(self, e):
         super().showEvent(e)

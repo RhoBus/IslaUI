@@ -22,6 +22,9 @@ def numero(t):
             total = (total or 0) + simples[w]
     return total
 
+REPRODUCTOR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "reproductor.sh")
+
+
 def sh(*cmd):
     try:
         return subprocess.run(cmd, capture_output=True, text=True, timeout=10)
@@ -136,7 +139,7 @@ def musica_pedida(t):
     que, pedido = m.group(1) or "", m.group(2)
     que = {"musica": "canciones", "rolas": "canciones", "temas": "canciones", "tema": "cancion", "rola": "cancion"}.get(que, que)
     if pedido in ("musica", "algo", "algo de musica", "la musica"):
-        return hecho(sh("playerctl", "play"), "Reproduciendo.")
+        return hecho(sh("sh", REPRODUCTOR, "play"), "Reproduciendo.")
     import musica
     r = musica.poner(que, pedido, lambda: (abrir("cider") or "").startswith("Abriendo"))
     if r is None:                                # sin Cider: YouTube Music en el navegador
@@ -191,11 +194,11 @@ def control(t):
     """Controles de la música y del volumen dichos de muchas maneras."""
     t = re.sub(r"^(?:(?:por favor|porfa|puedes|podrias|oye|ahora) )+|(?: (?:por favor|porfa))+$", "", t)
     if re.search(r"\bque (cancion|rola|musica) (es|suena|esta sonando)\b|\bcomo se llama (esta|la) (cancion|rola)\b|^que (suena|esta sonando)$", t):
-        r = sh("playerctl", "metadata", "--format", "{{title}}, de {{artist}}")
+        r = sh("sh", REPRODUCTOR, "metadata", "--format", "{{title}}, de {{artist}}")
         return "Suena %s." % r.stdout.strip() if r and r.returncode == 0 and r.stdout.strip() else "No hay nada sonando."
     for orden, respuesta, patron in CONTROLES:
         if re.fullmatch(patron, t):
-            return hecho(sh("playerctl", orden), respuesta)
+            return hecho(sh("sh", REPRODUCTOR, orden), respuesta)
     m = re.fullmatch(r"(subele|sube|mas fuerte|mas alto|bajale|baja|mas bajo|mas bajito)( (un poco|mas))?( a la (musica|cancion))?", t)
     if m:
         sube = m.group(1) in ("subele", "sube", "mas fuerte", "mas alto")

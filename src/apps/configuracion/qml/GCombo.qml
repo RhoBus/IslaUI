@@ -59,7 +59,7 @@ ComboBox {
         transformOrigin: Popup.Top
         enter: Transition {
             NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 140 }
-            NumberAnimation { property: "scale"; from: 0.9; to: 1; duration: 240; easing.type: Easing.OutBack }
+            NumberAnimation { property: "scale"; from: 0.9; to: 1; duration: 240; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] }
         }
         exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: 100 } }
         contentItem: ListView {

@@ -1,11 +1,10 @@
 import QtQuick
 import QtQuick.Controls.Basic
-import QtQuick.Shapes
 import QtQuick.Window
 import Cristal
 import CristalBackend
 
-// Actualizaciones de IslaUI: un cuadro de luz rodea la versión, entre nubes de color. Al trabajar se enciende y corren destellos; al terminar, fogonazo, palomita y confeti.
+// Actualizaciones de IslaUI: una píldora de vidrio dice qué pasa y abajo va la versión entre nubes de color, que dan vueltas mientras trabaja.
 // La actualización se hace aquí mismo, en segundo plano: no se abre el instalador.
 Column {
     id: u
@@ -13,10 +12,15 @@ Column {
 
     readonly property string script: Backend.homePath() + "/.local/share/plasma/plasmoids/org.local.dynamicisland/contents/scripts/ajustes.py"
     property var o: ({})
-    property string estado: "reposo"      // reposo | buscando | alDia | nueva | descargando | instalando | listo | error
+    property string estado: "reposo"      // reposo | buscando | alDia | nueva | beta | descargando | instalando | listo | error
     property string aviso: ""
     property string pagina: ""
     property var respuesta: null
+    property var cosas: []                // novedades de la versión que se ofrece
+    property string cuidado: ""
+    property string cosasDe: ""
+    property bool todas: false
+    function anotar(r) { cosas = r.cosas || []; cuidado = r.cuidado || ""; cosasDe = r.de || ""; todas = false }
     property bool minimo: false           // la animación dura al menos un momento
     property int pedido: -1
     readonly property bool buscando: estado === "buscando" || estado === "descargando"
@@ -38,26 +42,25 @@ Column {
     function comprobar() {
         if (trabajando) return
         var r = repo.text.trim()
-        aviso = ""; pagina = ""; respuesta = null; minimo = false; estado = "buscando"
+        aviso = ""; pagina = ""; anotar({}); respuesta = null; minimo = false; estado = "buscando"
         // primero se guarda el repositorio escrito y luego se consulta
         if (r !== (o.repo || "")) { var g = parse(Backend.run("python3", [script, "set", "repo", r])); if (g) o = g }
         pedido = Backend.runAsync("python3", [script, "actualizar"])
         espera.restart()
     }
-    function instalar() {
+    function instalar(beta) {
         if (trabajando) return
         paso = 0; total = 0; arrastre = 0; desdePaso = 0; avisos = []
         estado = "descargando"
-        bajada = Backend.runAsync("python3", [script, "instalar"])
+        bajada = Backend.runAsync("python3", beta ? [script, "instalar", "beta"] : [script, "instalar"])
     }
     function terminar() {
         if (!minimo || respuesta === null) return
         var r = respuesta
         aviso = r.aviso || "No se pudo comprobar."
         pagina = r.pagina || ""
-        estado = pagina !== "" ? "nueva" : aviso.indexOf("última") >= 0 ? "alDia" : "error"
-        onda.restart(); salto.restart()
-        if (estado === "alDia") palomita.restart()
+        anotar(r)
+        estado = pagina !== "" ? (r.prueba ? "beta" : "nueva") : aviso.indexOf("última") >= 0 ? "alDia" : "error"
     }
     function seguir() {
         var a = parse(Backend.run("python3", [script, "avance"]))
@@ -73,15 +76,14 @@ Column {
         avisos = a.avisos || []
         if (a.estado === "listo") {
             hayNovedades = !!a.novedades
-            aviso = "Ya tienes IslaUI " + a.version
-            estado = "listo"
             var g = parse(Backend.run("python3", [script, "get"])); if (g) o = g
-            onda.restart(); salto.restart(); palomita.restart(); confeti.restart()
+            aviso = "Ya tienes IslaUI " + a.version + (o.en_beta ? " beta" : "")
+            estado = "listo"
+            confeti.restart()
             if (hayNovedades) relevo.restart()
         } else {
             aviso = a.texto || "No se pudo actualizar."
             estado = "error"
-            onda.restart()
         }
     }
     Timer { interval: 600; repeat: true; running: u.estado === "instalando"; onTriggered: u.seguir() }
@@ -116,221 +118,65 @@ Column {
         var a = parse(Backend.run("python3", [script, "avance"]))     // ¿seguía una en marcha?
         if (a && a.estado === "instalando") { estado = "instalando"; seguir(); return }
         var p = parse(Backend.run("python3", [script, "pendiente"]))   // si vienes del aviso, ya está a la vista
-        if (p && p.pagina) { aviso = p.aviso; pagina = p.pagina; estado = "nueva" }
-        else if (o.repo) Qt.callLater(comprobar)     // al abrir la página busca sola
+        if (p && p.pagina) { aviso = p.aviso; pagina = p.pagina; anotar(p); estado = p.prueba ? "beta" : "nueva" }
     }
 
-    // ---------- el centro ----------
+    // ---------- la píldora y el número ----------
+    readonly property bool verde: estado === "alDia" || estado === "listo"
+    readonly property var colores: ["#35d6ff", "#6a5cff", "#ff62b8"]
+    readonly property var verdes: ["#35e0a1", "#14a8c8", "#9dff7a"]
+    readonly property var naranjas: ["#ffb340", "#ff5f6d", "#ff8a3d"]
+    property string destino: ""          // versión que se ofrece o se instala
+    onEstadoChanged: if (estado === "nueva" || estado === "beta") { var m = aviso.match(/\d+(\.\d+)+/); destino = m ? m[0] : "" }
+    readonly property bool conDestino: (estado === "nueva" || estado === "beta" || estado === "descargando" || estado === "instalando") && destino !== ""
+    readonly property string numero: conDestino ? destino : (o.version || "—")
+    readonly property string titulo: estado === "descargando" ? "Descargando" : estado === "instalando" ? "Actualizando IslaUI"
+        : estado === "buscando" ? "Buscando actualizaciones" : estado === "nueva" ? "Hay una versión nueva" : estado === "beta" ? "Versión de prueba (beta)" : estado === "alDia" ? "Estás al día"
+        : estado === "listo" ? "¡Listo!" : estado === "error" ? "Algo no salió bien" : "Actualizaciones de IslaUI"
+    readonly property string subtitulo: estado === "instalando" ? detalle : estado === "buscando" || estado === "descargando" ? "Un momento…"
+        : estado === "nueva" ? (destino !== "" ? "IslaUI " + destino + " está disponible" : aviso)
+        : estado === "beta" ? "Se encontró IslaUI " + destino + " beta"
+        : estado === "alDia" ? "Tienes la versión más reciente" : estado === "listo" ? aviso
+        : estado === "error" ? "Mira el detalle abajo" : o.en_beta ? "Tu versión actual (beta)" : "Tu versión actual"
+
     Item {
-        id: orbe
-        width: parent.width; height: 310
-
-        property real t: 0
-        property real ritmo: u.trabajando ? 1 : 0
-        Behavior on ritmo { NumberAnimation { duration: 900; easing.type: Easing.InOutCubic } }
-        property real reloj: 0            // avanza más deprisa mientras trabaja
-        property real destello: 0         // fogonazo al cambiar de estado
-        NumberAnimation { id: onda; target: orbe; property: "destello"; from: 0.6; to: 0; duration: 1100; easing.type: Easing.OutCubic }
-        FrameAnimation {
-            running: orbe.visible && orbe.Window.visibility !== Window.Minimized
-            onTriggered: {
-                var dt = Math.min(frameTime, 0.05)
-                orbe.t += dt
-                orbe.reloj += dt * (0.55 + 1.9 * orbe.ritmo)
-            }
-        }
-        readonly property bool bien: u.estado === "alDia" || u.estado === "listo"
-        property color tono1: bien ? "#35e0a1" : u.estado === "error" ? "#ffb340" : "#35d6ff"
-        property color tono2: bien ? "#14a8c8" : u.estado === "error" ? "#ff5f6d" : "#6a5cff"
-        property color tono3: bien ? "#9dff7a" : u.estado === "error" ? "#ff8a3d" : "#ff62b8"
-        Behavior on tono1 { ColorAnimation { duration: 700 } }
-        Behavior on tono2 { ColorAnimation { duration: 700 } }
-        Behavior on tono3 { ColorAnimation { duration: 700 } }
-        function con(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
-        QtObject {
-            id: anillo                     // avance suavizado
-            property real v: u.progreso
-            Behavior on v { NumberAnimation { duration: 650; easing.type: Easing.OutCubic } }
-        }
-
-        // tres nubes de color que flotan detrás
-        Repeater {
-            model: 3
-            delegate: Shape {
-                id: nube
-                required property int index
-                readonly property color tinta: [orbe.tono1, orbe.tono2, orbe.tono3][index]
-                width: 300; height: 300
-                x: orbe.width / 2 - 150 + 85 * Math.sin(orbe.reloj * (0.7 + index * 0.19) + index * 2.1)
-                y: 0 + 26 * Math.cos(orbe.reloj * (0.9 + index * 0.23) + index * 4.0)
-                scale: 1 + 0.14 * Math.sin(orbe.reloj * 1.3 + index * 2)
-                opacity: 0.55 + 0.35 * orbe.ritmo
-                preferredRendererType: Shape.CurveRenderer
-                ShapePath {
-                    strokeColor: "transparent"
-                    fillGradient: RadialGradient {
-                        centerX: 150; centerY: 150; focalX: 150; focalY: 150; centerRadius: 150
-                        GradientStop { position: 0.0; color: orbe.con(nube.tinta, 0.42) }
-                        GradientStop { position: 0.5; color: orbe.con(nube.tinta, 0.14) }
-                        GradientStop { position: 1.0; color: orbe.con(nube.tinta, 0) }
-                    }
-                    PathAngleArc { centerX: 150; centerY: 150; radiusX: 150; radiusY: 150; startAngle: 0; sweepAngle: 360 }
-                }
-            }
-        }
-
-        // el cuadro de luz: rodea el número; capas de suave a viva que giran en sentidos opuestos
-        Item {
-            id: borde
-            width: 248; height: 248
-            x: orbe.width / 2 - 124; y: 26
-            readonly property real radio: 56        // esquinas
-            // en reposo es un hilo tenue; al trabajar se enciende
-            readonly property real fuerza: Math.min(1, 0.55 + 0.45 * orbe.ritmo + orbe.destello
-                                                    + 0.07 * Math.sin(orbe.reloj * 2.3))
-            scale: 1 + 0.015 * Math.sin(orbe.reloj * 2) + 0.07 * orbe.destello
-            Repeater {
-                model: [ { w: 34, a: 0.07, v: 41 }, { w: 24, a: 0.10, v: -67 }, { w: 16, a: 0.18, v: 53 },
-                         { w: 10, a: 0.36, v: -38 }, { w: 5, a: 1.0, v: 74 } ]
-                delegate: Shape {
-                    id: capa
-                    required property var modelData
-                    required property int index
-                    anchors.fill: parent
-                    preferredRendererType: Shape.CurveRenderer
-                    opacity: capa.modelData.a * borde.fuerza
-                             * (capa.index === 4 ? 1 : 0.75 + 0.25 * Math.sin(orbe.reloj * 3 + capa.index * 1.7))
-                    ShapePath {
-                        strokeColor: "transparent"
-                        fillRule: ShapePath.OddEvenFill
-                        fillGradient: ConicalGradient {
-                            centerX: 124; centerY: 124
-                            angle: (orbe.reloj * capa.modelData.v + capa.index * 70) % 360
-                            GradientStop { position: 0.00; color: orbe.tono1 }
-                            GradientStop { position: 0.17; color: orbe.tono2 }
-                            GradientStop { position: 0.33; color: orbe.tono3 }
-                            GradientStop { position: 0.50; color: orbe.tono1 }
-                            GradientStop { position: 0.67; color: orbe.tono2 }
-                            GradientStop { position: 0.83; color: orbe.tono3 }
-                            GradientStop { position: 1.00; color: orbe.tono1 }
-                        }
-                        PathRectangle {
-                            x: -capa.modelData.w / 2; y: x
-                            width: borde.width + capa.modelData.w; height: width
-                            radius: borde.radio + capa.modelData.w / 2
-                        }
-                        PathRectangle {
-                            x: capa.modelData.w / 2; y: x
-                            width: borde.width - capa.modelData.w; height: width
-                            radius: borde.radio - capa.modelData.w / 2
-                        }
-                    }
-                }
-            }
-            // destellos que corren por la orilla
-            function punto(f) {
-                var c = radio, l = width - 2 * c, q = Math.PI * c / 2
-                var d = (((f % 1) + 1) % 1) * 4 * (l + q)
-                var lado = Math.floor(d / (l + q)) % 4, e = d - lado * (l + q)
-                var x, y                                   // lado de arriba y esquina; los demás se giran
-                if (e < l) { x = c + e; y = 0 }
-                else { var g = (e - l) / c - Math.PI / 2; x = width - c + c * Math.cos(g); y = c + c * Math.sin(g) }
-                for (var i = 0; i < lado; i++) { var t = x; x = width - y; y = t }
-                return Qt.point(x, y)
-            }
-            Repeater {
-                model: 3
-                delegate: Item {
-                    id: cometa
-                    required property int index
-                    anchors.fill: parent
-                    opacity: orbe.ritmo
-                    visible: opacity > 0
-                    Repeater {
-                        model: 16
-                        delegate: Rectangle {
-                            required property int index
-                            readonly property point p: borde.punto(orbe.reloj * 0.16 + cometa.index / 3 - index * 0.006)
-                            width: 9 * (1 - index / 20); height: width; radius: width / 2
-                            x: p.x - width / 2; y: p.y - height / 2
-                            color: index < 3 ? "white" : orbe.tono1
-                            opacity: Math.pow(1 - index / 16, 1.4)
-                        }
-                    }
-                }
-            }
-        }
-
-        // lo que dice el centro
-        Item {
-            id: centro
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: 52
-            width: 300; height: 196
-            NumberAnimation on scale { id: salto; from: 0.7; to: 1; duration: 560; easing.type: Easing.OutBack; easing.overshoot: 2.2 }
+        width: parent.width; height: 144
+        Pildora {
+            anchors.centerIn: parent
+            ancho: Math.min(460, u.width - 40); alto: 92
+            colores: u.verde ? u.verdes : u.estado === "error" ? u.naranjas : u.colores
             Column {
                 anchors.centerIn: parent
-                opacity: orbe.bien ? 0 : 1
-                Behavior on opacity { NumberAnimation { duration: 250 } }
-                Label { anchors.horizontalCenter: parent.horizontalCenter; color: Theme.sub; font.pixelSize: 15; font.weight: Font.DemiBold
-                        text: u.estado === "instalando" ? "Instalando" : u.estado === "nueva" ? "Nueva versión" : "IslaUI" }
-                Label { anchors.horizontalCenter: parent.horizontalCenter; color: Theme.text; font.pixelSize: 64; font.weight: Font.Light
-                        scale: 1 + 0.025 * orbe.ritmo * Math.sin(orbe.reloj * 2.4)
-                        text: u.estado === "instalando" ? Math.round(anillo.v * 100) + "%"
-                            : u.estado === "nueva" ? (u.aviso.match(/\d+(\.\d+)*\s*$/) || [u.o.version || "—"])[0]     // la que se ofrece
-                            : u.o.version || "—" }
-                Rectangle {   // barra de avance con brillo que corre
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    width: 140; height: 7; radius: 3.5; color: Theme.ctl
-                    opacity: u.estado === "instalando" ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: 400 } }
-                    Rectangle {
-                        width: Math.max(height, parent.width * anillo.v); height: parent.height; radius: 4; clip: true
-                        gradient: Gradient {
-                            orientation: Gradient.Horizontal
-                            GradientStop { position: 0; color: orbe.tono1 }
-                            GradientStop { position: 0.5; color: orbe.tono2 }
-                            GradientStop { position: 1; color: orbe.tono3 }
-                        }
-                        Rectangle {
-                            width: 46; height: parent.height
-                            x: ((orbe.t * 150) % (parent.width + width)) - width
-                            gradient: Gradient {
-                                orientation: Gradient.Horizontal
-                                GradientStop { position: 0; color: "#00ffffff" }
-                                GradientStop { position: 0.5; color: "#b3ffffff" }
-                                GradientStop { position: 1; color: "#00ffffff" }
-                            }
-                        }
-                    }
-                }
-            }
-            // palomita que se dibuja sola
-            Shape {
-                id: marca
-                anchors.centerIn: parent
-                width: 196; height: 196
-                preferredRendererType: Shape.CurveRenderer
-                visible: orbe.bien
-                property real f: 0
-                NumberAnimation { id: palomita; target: marca; property: "f"; from: 0; to: 1; duration: 650; easing.type: Easing.InOutCubic }
-                ShapePath {
-                    strokeColor: orbe.tono1; strokeWidth: 13; fillColor: "transparent"
-                    capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
-                    startX: 60; startY: 101
-                    PathLine { x: 60 + 26 * Math.min(1, marca.f / 0.38); y: 101 + 25 * Math.min(1, marca.f / 0.38) }
-                    PathLine { x: 60 + 26 * Math.min(1, marca.f / 0.38) + 52 * Math.max(0, (marca.f - 0.38) / 0.62)
-                               y: 101 + 25 * Math.min(1, marca.f / 0.38) - 52 * Math.max(0, (marca.f - 0.38) / 0.62) }
-                }
+                width: parent.width - 60; spacing: 3
+                Label { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: u.titulo; color: Theme.text; font.pixelSize: 22; font.weight: Font.ExtraBold }
+                Label { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: u.subtitulo; color: Theme.sub; font.pixelSize: 14 }
             }
         }
+    }
 
+    Item {
+        width: parent.width; height: 250
+        Nubes {
+            anchors.centerIn: parent
+            width: 340; height: 200; nube: 250
+            ronda: u.trabajando
+            fuerza: u.trabajando ? 0.55 : 0.34
+            // el número solo se pone verde al instalar; "al día" pinta solo la píldora
+            colores: u.estado === "listo" ? u.verdes : u.colores
+        }
+        NumeroVersion {
+            anchors.centerIn: parent
+            tam: 180
+            texto: u.numero
+            scale: u.estado === "buscando" ? 0.94 : 1
+            Behavior on scale { NumberAnimation { duration: 600; easing.type: Easing.InOutSine } }
+        }
         // confeti al actualizar
         Item {
             id: fiesta
-            x: orbe.width / 2 - 150; y: 0; width: 300; height: 300
+            x: parent.width / 2 - 150; y: -15; width: 300; height: 300
             property real f: 0
-            NumberAnimation { id: confeti; target: fiesta; property: "f"; from: 0; to: 1; duration: 1700; easing.type: Easing.OutCubic }
+            NumberAnimation { id: confeti; target: fiesta; property: "f"; from: 0; to: 1; duration: 1700; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] }
             visible: f > 0 && f < 1
             Repeater {
                 model: 44
@@ -349,29 +195,141 @@ Column {
         }
     }
 
-    Label {
-        width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-        color: Theme.text; font.pixelSize: 19; font.weight: Font.DemiBold
-        text: u.estado === "descargando" ? "Descargando la actualización…" : u.estado === "instalando" ? "Actualizando IslaUI…"
-            : u.buscando ? "Buscando actualizaciones…" : u.estado === "reposo" ? "Actualizaciones de IslaUI" : u.aviso
+    Row {   // barra de avance
+        id: barra
+        anchors.horizontalCenter: parent.horizontalCenter
+        spacing: 14
+        visible: u.estado === "instalando"
+        property real v: u.progreso
+        Behavior on v { NumberAnimation { duration: 650; easing.type: Easing.OutCubic } }
+        Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            width: 300; height: 10; radius: 5; color: Theme.ctl
+            Rectangle {
+                width: Math.max(height, parent.width * barra.v); height: parent.height; radius: 5
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0; color: "#0a84ff" }
+                    GradientStop { position: 0.4; color: "#6e5cff" }
+                    GradientStop { position: 0.7; color: "#d94fd0" }
+                    GradientStop { position: 1; color: "#ff7a59" }
+                }
+            }
+        }
+        Label { text: Math.round(barra.v * 100) + "%"; color: Theme.text; font.pixelSize: 15; font.weight: Font.Bold }
     }
     Label {
         width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-        color: Theme.sub; font.pixelSize: 13
+        color: u.verde ? (Theme.dark ? "#4be37a" : "#1d7f37") : Theme.sub
+        font.pixelSize: u.verde ? 16 : 13; font.weight: u.verde ? Font.DemiBold : Font.Normal
         visible: text !== ""
-        text: u.estado === "instalando" ? u.detalle + "\nLa barra se reiniciará un momento al terminar."
-            : u.estado === "listo" ? u.avisos.concat(u.hayNovedades ? ["Abriendo las novedades…"] : []).join("\n") : ""
+        text: u.estado === "instalando" ? "La barra se reiniciará un momento al terminar."
+            : u.estado === "alDia" ? "✓ Todo al día"
+            : u.estado === "listo" ? ["✓ Actualización instalada"].concat(u.o.en_beta ? ["Estás en una versión beta: puede tener fallos. La estable te llegará como actualización."] : [], u.avisos, u.hayNovedades ? ["Abriendo las novedades…"] : []).join("\n")
+            : u.estado === "beta" ? "¿Quieres instalarla?"
+            : u.estado === "error" ? u.aviso : ""
     }
+
     Row {
         anchors.horizontalCenter: parent.horizontalCenter
         spacing: 8
         GButton {
-            primary: u.estado !== "nueva"; enabled: !u.buscando; visible: u.estado !== "instalando" && u.estado !== "listo"
+            primary: u.estado !== "nueva" && u.estado !== "beta"; enabled: !u.buscando; visible: u.estado !== "instalando" && u.estado !== "listo"
             text: u.estado === "reposo" || u.buscando ? "Buscar actualizaciones" : "Volver a buscar"
             onClicked: u.comprobar()
         }
-        GButton { visible: u.estado === "nueva"; primary: true; text: "Descargar e instalar"; onClicked: u.instalar() }
+        GButton { visible: u.estado === "nueva"; primary: true; text: "Descargar e instalar"; onClicked: u.instalar(false) }
+        GButton { visible: u.estado === "beta"; primary: true; text: "Instalar beta"; onClicked: avisoBeta.open() }
         GButton { visible: u.estado === "error" && u.pagina !== ""; text: "Abrir la página"; onClicked: Qt.openUrlExternally(u.pagina) }
+    }
+    Popup {   // antes de instalar una beta hay que aceptar que puede fallar
+        id: avisoBeta
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(440, parent.width - 40); padding: 26
+        modal: true; focus: true
+        Overlay.modal: Rectangle { color: "#80000000"; Behavior on opacity { NumberAnimation { duration: 200 } } }
+        enter: Transition {
+            NumberAnimation { property: "scale"; from: 0.86; to: 1; duration: 420; easing.type: Easing.OutBack }
+            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 220 }
+        }
+        exit: Transition {
+            NumberAnimation { property: "scale"; to: 0.92; duration: 160; easing.type: Easing.InCubic }
+            NumberAnimation { property: "opacity"; to: 0; duration: 160 }
+        }
+        background: Rectangle {
+            radius: 26
+            color: Theme.popup
+            border.color: Theme.line
+        }
+        contentItem: Column {
+            spacing: 14
+            Label { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Es una versión de prueba"; color: Theme.text; font.pixelSize: 21; font.weight: Font.ExtraBold }
+            Label {
+                width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
+                color: Theme.sub; font.pixelSize: 14; lineHeight: 1.2
+                text: "Puede tener fallos, cosas sin terminar o cerrarse sola.\n\nSi algo falla, crea un reporte en IslaUI → Sistema. Para volver a la versión estable, baja su instalador desde GitHub y ejecútalo."
+            }
+            Row {
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: 8; topPadding: 4
+                GButton { text: "Cancelar"; onClicked: avisoBeta.close() }
+                GButton { primary: true; text: "Aceptar y continuar"; onClicked: { avisoBeta.close(); u.instalar(true) } }
+            }
+        }
+    }
+    Card {   // qué trae: solo cuando hay algo por instalar
+        id: tarjeta
+        width: parent.width
+        visible: (u.estado === "nueva" || u.estado === "beta") && u.cosas.length > 0
+        onVisibleChanged: if (visible) asoma.restart()
+        NumberAnimation { id: asoma; target: tarjeta; property: "opacity"; from: 0; to: 1; duration: 420; easing.type: Easing.OutCubic }
+        Item {
+            width: parent.width
+            height: lista.implicitHeight + 32
+            clip: true
+            Behavior on height { NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
+            Column {
+                id: lista
+                x: 18; y: 16; width: parent.width - 36; spacing: 12
+                Item {
+                    width: parent.width; height: 24
+                    Label { anchors.verticalCenter: parent.verticalCenter; text: "Novedades de la " + u.cosasDe; textFormat: Text.PlainText; color: Theme.text; font.pixelSize: 16; font.weight: Font.Bold }
+                    Rectangle {
+                        readonly property color tinta: u.estado === "beta" ? "#ff9f0a" : "#30d158"
+                        anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                        width: canal.implicitWidth + 22; height: 24; radius: 12
+                        color: Qt.alpha(tinta, 0.2)
+                        Label { id: canal; anchors.centerIn: parent; text: u.estado === "beta" ? "Beta" : "Estable"; color: Theme.dark ? parent.tinta : Qt.darker(parent.tinta, 1.8); font.pixelSize: 12; font.weight: Font.Bold }
+                    }
+                }
+                Rectangle {
+                    visible: u.cuidado !== ""
+                    width: parent.width; height: ojo.implicitHeight + 20; radius: 12
+                    color: Qt.alpha("#ff9f0a", 0.16)
+                    Label { id: ojo; x: 12; y: 10; width: parent.width - 24; wrapMode: Text.WordWrap; textFormat: Text.PlainText; text: "Aviso: " + u.cuidado; color: Theme.text; font.pixelSize: 13 }
+                }
+                Repeater {
+                    model: u.todas ? u.cosas : u.cosas.slice(0, 3)
+                    delegate: Item {
+                        required property var modelData
+                        width: lista.width; height: textos.implicitHeight
+                        Rectangle { y: 5; width: 9; height: 9; radius: 4.5; color: /^#[0-9a-fA-F]{6}$/.test(modelData.color) ? modelData.color : "#0a84ff" }
+                        Column {
+                            id: textos
+                            x: 20; width: parent.width - 20; spacing: 2
+                            Label { width: parent.width; wrapMode: Text.WordWrap; textFormat: Text.PlainText; text: modelData.titulo; color: Theme.text; font.pixelSize: 14; font.weight: Font.DemiBold }
+                            Label { width: parent.width; wrapMode: Text.WordWrap; textFormat: Text.PlainText; text: modelData.texto; color: Theme.sub; font.pixelSize: 13 }
+                        }
+                    }
+                }
+                AbstractButton {
+                    visible: u.cosas.length > 3
+                    contentItem: Label { text: u.todas ? "Ver menos" : "Ver todo (" + (u.cosas.length - 3) + " más)"; color: Theme.accent; font.pixelSize: 13; font.weight: Font.DemiBold }
+                    onClicked: u.todas = !u.todas
+                }
+            }
+        }
     }
     Card {
         width: parent.width

@@ -1,5 +1,6 @@
 // Lado izquierdo de la barra, como en macOS: menú de KDE, nombre de la app abierta y sus menús.
 import QtQuick
+import "turno.js" as Turno
 import QtQml.Models
 import org.kde.kirigami as Kirigami
 import org.kde.taskmanager as TaskManager
@@ -80,7 +81,7 @@ Item {
     readonly property string menuKey: svc !== "" && path !== "" ? svc + " " + path : ""
     onMenuKeyChanged: {
         titles = []
-        if (menuKey !== "") src.connectSource("python3 " + q(scriptDir + "/tray.py") + " menu " + q(svc) + " " + q(path) + " # " + Date.now())
+        if (menuKey !== "") src.connectSource("python3 " + q(scriptDir + "/tray.py") + " menu " + q(svc) + " " + q(path) + " # " + Turno.s("appbar:83"))
     }
     P5Support.DataSource {
         id: src
@@ -138,7 +139,7 @@ Item {
         engine: "executable"
         onNewData: (source, data) => disconnectSource(source)
     }
-    function start(cmd) { launcher.connectSource("setsid -f " + cmd + " >/dev/null 2>&1 # " + Date.now()) }
+    function start(cmd) { launcher.connectSource("setsid -f " + cmd + " >/dev/null 2>&1 # " + Turno.s("appbar:141")) }
     function prompt(what) { return "busctl --user call org.kde.LogoutPrompt /LogoutPrompt org.kde.LogoutPrompt " + what }
     function kdeRows() {
         var rows = [r("k:about", "Acerca de este equipo"),
@@ -246,7 +247,12 @@ Item {
         id: about
         active: false
         source: "About.qml"
-        onLoaded: { item.scriptDir = ab.scriptDir; item.open() }
+        onLoaded: {
+            item.scriptDir = ab.scriptDir
+            item.targetScreen = ab.Window.window ? (ab.Window.window.targetScreen || ab.Window.window.screen) : null
+            item.pinFn = ab.Window.window ? ab.Window.window.pinFn : null
+            item.open()
+        }
         Connections {
             target: about.item
             function onMoreInfo() { ab.start("kinfocenter") }

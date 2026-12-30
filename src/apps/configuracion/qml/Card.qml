@@ -21,7 +21,7 @@ Rectangle {
     SequentialAnimation {
         id: llega
         PauseAnimation { id: espera }
-        NumberAnimation { target: card; property: "entra"; to: 1; duration: 340; easing.type: Easing.OutCubic }
+        NumberAnimation { target: card; property: "entra"; to: 1; duration: 340; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] }
     }
     Component.onCompleted: {
         if (!anima || Date.now() - Theme.pageStart > 600) return

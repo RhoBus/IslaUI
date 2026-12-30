@@ -8,7 +8,7 @@ cfg = os.environ.get("XDG_CONFIG_HOME") or home + "/.config"
 data = os.environ.get("XDG_DATA_HOME") or home + "/.local/share"
 FILE = cfg + "/islaui/ajustes.json"
 MARCA = data + "/islaui/aviso-version.json"     # la última versión vista (avisos.py)
-BASE = {"dockTamano": 52, "dockZoom": 0.55, "dockCristal": 0.30, "acento": "", "apariencia": "oscuro",
+BASE = {"dockTamano": 52, "dockZoom": 0.55, "dockCristal": 0.30, "acento": "", "apariencia": "oscuro", "animaciones": "isla",
         "botones": "izquierda", "claroDesde": 7, "claroHasta": 19, "repo": "Yulian7G/IslaUI", "avisos": True, "stage": False,
         "capturas": True, "sonidos": True, "fotosVideos": True, "esq_tl": "nada", "esq_tr": "nada", "esq_bl": "nada", "esq_br": "nada"}
 # ---------- rendimiento ----------
@@ -239,7 +239,82 @@ def latest(repo):
     except (OSError, subprocess.TimeoutExpired):
         return ""
 
-def descargar(repo):
+def en_beta():
+    """Si lo instalado salió de una versión de prueba (lo marca publicar.sh beta)."""
+    try:
+        with open(os.path.join(os.path.dirname(__file__), "..", "..", "metadata.json")) as f:
+            return bool(json.load(f).get("X-IslaUI-Beta"))
+    except (OSError, ValueError):
+        return False
+
+def ultima_beta(repo):
+    """Etiqueta de la versión de prueba más nueva, o "" si no hay."""
+    lista = None
+    try:
+        req = urllib.request.Request("https://api.github.com/repos/%s/releases?per_page=20" % repo,
+                                     headers={"User-Agent": "IslaUI", "Accept": "application/vnd.github+json"})
+        with urllib.request.urlopen(req, timeout=12) as r:
+            lista = json.load(r)
+    except Exception:
+        try:
+            r = subprocess.run(["gh", "api", "repos/%s/releases?per_page=20" % repo],
+                               capture_output=True, text=True, timeout=12)
+            lista = json.loads(r.stdout) if r.returncode == 0 else None
+        except (OSError, ValueError, subprocess.TimeoutExpired):
+            pass
+    mejor = ""
+    for v in lista if isinstance(lista, list) else []:
+        tag = str(v.get("tag_name", ""))
+        if v.get("prerelease") and not v.get("draft") and (not mejor or newer(tag.split("-")[0], mejor.split("-")[0])):
+            mejor = tag
+    return mejor
+
+def toca(estable):
+    """Si esa versión estable se te ofrece: es más nueva, o es la final de la beta que probaste."""
+    base = estable.split("-")[0]
+    # «v1.6-beta» no es la final de la 1.6: a quien ya la tiene no se le vuelve a ofrecer
+    return newer(base, version()) or (en_beta() and "-beta" not in estable and not newer(version(), base))
+
+def buscar(repo):
+    """(etiqueta, es_beta) de lo que se puede instalar. ("", False) si estás al día; (None, False) sin respuesta."""
+    estable = latest(repo)
+    # quien probó una beta también recibe la versión final del mismo número
+    if estable and toca(estable):
+        return estable, "-beta" in estable      # beta abierta: llega como actualización, pero se dice que es beta
+    beta = ultima_beta(repo)
+    if beta and newer(beta.split("-")[0], version()):
+        return beta, True
+    return ("" if estable or beta else None), False
+
+def notas(repo, tag):
+    """Lo que trae esa versión (y las que te saltaste), leído del novedades.json publicado con ella."""
+    datos = None
+    try:
+        req = urllib.request.Request("https://raw.githubusercontent.com/%s/%s/src/novedades.json" % (repo, tag),
+                                     headers={"User-Agent": "IslaUI"})
+        with urllib.request.urlopen(req, timeout=12) as r:
+            datos = json.load(r)
+    except Exception:
+        try:
+            r = subprocess.run(["gh", "api", "-H", "Accept: application/vnd.github.raw",
+                                "repos/%s/contents/src/novedades.json?ref=%s" % (repo, tag)],
+                               capture_output=True, text=True, timeout=12)
+            datos = json.loads(r.stdout) if r.returncode == 0 else None
+        except (OSError, ValueError, subprocess.TimeoutExpired):
+            pass
+    try:
+        destino = tag.split("-")[0].lstrip("v")
+        hasta = [v for v in datos if not newer(v["version"], destino)]
+        # de beta a la final del mismo número no hay nada «más nuevo»: se enseña lo de esa versión
+        lista = [v for v in hasta if newer(v["version"], version())] or [v for v in hasta if not newer(destino, v["version"])]
+        cosas = [{k: str(n.get(k, "")) for k in ("titulo", "texto", "color")}
+                 for v in reversed(lista) for n in v.get("novedades", [])]
+        cuidado = str(next((v["aviso"] for v in reversed(lista) if v.get("aviso")), ""))
+        return {"cosas": cosas, "cuidado": cuidado, "de": destino}
+    except Exception:
+        return {}
+
+def descargar(repo, tag=""):
     """Baja el instalador de la última versión y comprueba que llegó entero. Devuelve (ruta, error)."""
     dest = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "islaui")
     os.makedirs(dest, mode=0o700, exist_ok=True)
@@ -248,7 +323,8 @@ def descargar(repo):
         os.remove(ruta)
     huella = ""
     try:
-        req = urllib.request.Request("https://api.github.com/repos/%s/releases/latest" % repo,
+        cual = "tags/" + tag if tag else "latest"
+        req = urllib.request.Request("https://api.github.com/repos/%s/releases/%s" % (repo, cual),
                                      headers={"User-Agent": "IslaUI", "Accept": "application/vnd.github+json"})
         with urllib.request.urlopen(req, timeout=20) as r:
             a = next(a for a in json.load(r)["assets"] if a["name"] == "instalador.sh")
@@ -259,7 +335,7 @@ def descargar(repo):
     except Exception:
         # repositorio privado: con tu sesión de GitHub
         try:
-            subprocess.run(["gh", "release", "download", "-R", repo, "-p", "instalador.sh", "-O", ruta, "--clobber"],
+            subprocess.run(["gh", "release", "download", *([tag] if tag else []), "-R", repo, "-p", "instalador.sh", "-O", ruta, "--clobber"],
                            capture_output=True, timeout=180, check=True)
         except Exception:
             return "", "No se pudo descargar. Revisa tu conexión y vuelve a intentarlo."
@@ -308,7 +384,7 @@ def avance():
     return e
 
 def out(o, **extra):
-    print(json.dumps({**o, "ventanas": glass(), "version": version(), "tema": themed(),
+    print(json.dumps({**o, "ventanas": glass(), "version": version(), "en_beta": en_beta(), "tema": themed(),
                       "bloqueo": os.path.isdir(data + "/islaui/bloqueo"), **extra}))
 
 def main():
@@ -340,6 +416,10 @@ def main():
             run("plasma-apply-colorscheme", "--accent-color", value)
         elif key == "apariencia" and value in ("oscuro", "claro", "auto"):
             o[key] = value
+        elif key == "animaciones" and value in ("isla", "plasma"):
+            o[key] = value
+            save(o)      # ventanas.sh lee la elección del archivo
+            run("sh", os.path.join(os.path.dirname(os.path.abspath(__file__)), "ventanas.sh"), "poner")
         elif key == "botones" and value in ("izquierda", "derecha"):
             o[key] = value
             botones(value)
@@ -372,17 +452,26 @@ def main():
     elif what == "actualizar":
         if not o["repo"]:
             return out(o, aviso="Escribe antes tu repositorio (usuario/proyecto).")
-        tag = latest(o["repo"])
-        if not tag:
+        tag, beta = buscar(o["repo"])
+        if tag is None:
             return out(o, aviso="No pude consultar GitHub (¿el repositorio tiene alguna versión publicada?).")
-        if newer(tag, version()):
+        if beta:
+            return out(o, aviso="Se encontró una versión de prueba (beta): %s" % tag, prueba=True, **notas(o["repo"], tag),
+                       pagina="https://github.com/%s/releases/tag/%s" % (o["repo"], tag))
+        if tag:
             # nada se descarga hasta que pulses «Descargar e instalar»
-            return out(o, aviso="Hay una versión nueva: %s" % tag, pagina="https://github.com/%s/releases/latest" % o["repo"])
+            return out(o, aviso="Hay una versión nueva: %s" % tag, **notas(o["repo"], tag),
+                       pagina="https://github.com/%s/releases/latest" % o["repo"])
         out(o, aviso="Tienes la última versión.")
-    elif what == "instalar":
+    elif what == "instalar":      # «instalar beta» solo llega tras aceptar el aviso
         if avance().get("estado") == "instalando":
             return out(o, actualizando=True)
-        ruta, error = descargar(o["repo"]) if o["repo"] else ("", "Falta el repositorio.")
+        tag = ""
+        if sys.argv[2:] == ["beta"]:
+            tag, beta = buscar(o["repo"]) if o["repo"] else ("", False)
+            if not beta:
+                return out(o, aviso="Esa versión de prueba ya no está. Vuelve a buscar.")
+        ruta, error = descargar(o["repo"], tag) if o["repo"] else ("", "Falta el repositorio.")
         if error:
             return out(o, aviso=error)
         actualizar_en_segundo_plano(ruta)
@@ -393,8 +482,8 @@ def main():
                 tag = json.load(f).get("tag", "")
         except (OSError, ValueError):
             tag = ""
-        if tag and o["repo"] and newer(tag, version()):
-            return print(json.dumps({"aviso": "Hay una versión nueva: %s" % tag, "pagina": "https://github.com/%s/releases/latest" % o["repo"]}))
+        if tag and o["repo"] and toca(tag):
+            return print(json.dumps({"aviso": "Hay una versión nueva: %s" % tag, **notas(o["repo"], tag), "prueba": "-beta" in tag, "pagina": "https://github.com/%s/releases/latest" % o["repo"]}))
         print("{}")
     elif what == "avance":
         print(json.dumps(avance()))

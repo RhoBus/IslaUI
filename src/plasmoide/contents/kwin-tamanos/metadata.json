@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Id": "islaui-tamanos",
+        "Name": "IslaUI: tamaño de las ventanas",
+        "Description": "Las apps de Isla vuelven a abrirse con el tamaño y el sitio que tenían",
+        "Authors": [ { "Name": "Julian G" } ],
+        "Version": "1.0"
+    },
+    "X-Plasma-API": "declarativescript",
+    "X-Plasma-MainScript": "ui/main.qml",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

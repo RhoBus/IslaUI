@@ -79,5 +79,52 @@
     "texto": "Redimensionar Terminal Isla es más fácil, y sin luz de teclado el centro de control ya no deja un hueco."
    }
   ]
+ },
+ {
+  "version": "1.6",
+  "aviso": "en equipos modestos (4 GB de memoria, procesadores Celeron, Pentium o Atom, o gráficas antiguas) no vas a tener una buena experiencia: puede haber tirones al mover ventanas y en el reproductor de Música.",
+  "novedades": [
+   {
+    "color": "#fa2d55",
+    "titulo": "Música de IslaUI",
+    "texto": "La nueva aplicación de Música de IslaUI: muy estética y potente.",
+    "dibujo": "musica"
+   },
+   {
+    "color": "#0a84ff",
+    "titulo": "Animaciones premium de IslaUI",
+    "texto": "Ahora con animaciones nuevas y hermosas en toda la interfaz. ¿Prefieres las de Plasma en tus ventanas? Cámbialo en IslaUI → Animaciones.",
+    "dibujo": "ventanas"
+   },
+   {
+    "color": "#35d6ff",
+    "titulo": "Fluidez que se siente",
+    "texto": "IslaUI ahora está más optimizada y mejor que nunca.",
+    "dibujo": "rayo"
+   },
+   {
+    "color": "#ff9f0a",
+    "titulo": "Convertir con clic derecho",
+    "texto": "Pasa imágenes a JPG o PNG y videos a MP4 sin abrir otra aplicación. Los videos muestran su porcentaje en la isla.",
+    "dibujo": "convertir"
+   },
+   {
+    "color": "#ffd60a",
+    "titulo": "Notas",
+    "texto": "Elige dónde escribirlas: Notas de Isla, la app propia de IslaUI, Google Keep u OneNote.",
+    "dibujo": "notas"
+   },
+   {
+    "color": "#30d158",
+    "titulo": "Respaldo de ajustes",
+    "texto": "Guarda y restaura tu configuración desde Configuración, IslaUI, Sistema.",
+    "dibujo": "respaldo"
+   },
+   {
+    "color": "#a855f7",
+    "titulo": "Actualizaciones más claras",
+    "texto": "Antes de instalar ves qué trae cada versión, y puedes probar las betas si quieres."
+   }
+  ]
  }
 ]

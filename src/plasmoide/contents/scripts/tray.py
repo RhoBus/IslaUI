@@ -67,6 +67,26 @@ def val(props, k, default=""):
     return v.get("data", default) if isinstance(v, dict) else default
 
 def theme_file(name):
+    # la búsqueda recorre carpetas enteras: se hace una vez por icono y sesión
+    memo = os.path.join(cache_dir(), "iconos.json")
+    try:
+        with open(memo) as fh:
+            known = json.load(fh)
+    except Exception:
+        known = {}
+    found = known.get(name)
+    if found is None or (found and not os.path.exists(found)):
+        found = known[name] = search_theme(name)
+        try:
+            tmp = "%s.%d" % (memo, os.getpid())
+            with open(tmp, "w") as fh:
+                json.dump(known, fh)
+            os.replace(tmp, memo)
+        except OSError:
+            pass
+    return found
+
+def search_theme(name):
     # ruta del icono del tema (se prefiere la variante simbólica, de un solo color)
     home = os.path.expanduser("~")
     roots = [home + "/.local/share/icons", "/usr/share/icons", "/var/lib/flatpak/exports/share/icons",

@@ -33,7 +33,7 @@ Item {
     opacity: c.alpha
     transform: Scale { origin.x: cal.ox; origin.y: 0; xScale: c.size; yScale: xScale }
     Timer { interval: 30000; repeat: true; running: cal.appear; onTriggered: cal.today = new Date() }
-    NumberAnimation { id: slide; target: days; property: "dx"; to: 0; duration: 260; easing.type: Easing.OutCubic }
+    NumberAnimation { id: slide; target: days; property: "dx"; to: 0; duration: 310; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] }
 
     component Chip: Rectangle {
         id: chip

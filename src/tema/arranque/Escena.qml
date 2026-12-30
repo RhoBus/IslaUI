@@ -126,38 +126,38 @@ Item {
             running: root.ya
             // nace el punto
             ParallelAnimation {
-                NumberAnimation { target: isla; property: "an"; from: 0; to: 30; duration: 260; easing.type: Easing.OutBack }
-                NumberAnimation { target: isla; property: "al"; from: 0; to: 30; duration: 260; easing.type: Easing.OutBack }
+                NumberAnimation { target: isla; property: "an"; from: 0; to: 30; duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] }
+                NumberAnimation { target: isla; property: "al"; from: 0; to: 30; duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] }
             }
             // se estira como la isla
             ParallelAnimation {
-                NumberAnimation { target: isla; property: "an"; to: 196; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 1.3 }
-                NumberAnimation { target: isla; property: "al"; to: 50; duration: 420; easing.type: Easing.OutCubic }
+                NumberAnimation { target: isla; property: "an"; to: 196; duration: 420; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] }
+                NumberAnimation { target: isla; property: "al"; to: 50; duration: 500; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] }
             }
             PauseAnimation { duration: 120 }
             // y toma la forma del logo
             ParallelAnimation {
-                NumberAnimation { target: isla; property: "an"; to: 112; duration: 430; easing.type: Easing.InOutCubic }
-                NumberAnimation { target: isla; property: "al"; to: 112; duration: 430; easing.type: Easing.OutBack }
-                NumberAnimation { target: isla; property: "radius"; to: 34 * root.u; duration: 430; easing.type: Easing.InOutCubic }
+                NumberAnimation { target: isla; property: "an"; to: 112; duration: 430; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] }
+                NumberAnimation { target: isla; property: "al"; to: 112; duration: 430; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] }
+                NumberAnimation { target: isla; property: "radius"; to: 34 * root.u; duration: 430; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] }
                 SequentialAnimation {
                     PauseAnimation { duration: 220 }
                     ParallelAnimation {
                         NumberAnimation { target: logo; property: "opacity"; to: 1; duration: 300 }
-                        NumberAnimation { target: logo; property: "scale"; to: 1; duration: 480; easing.type: Easing.OutBack; easing.overshoot: 2 }
+                        NumberAnimation { target: logo; property: "scale"; to: 1; duration: 480; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] }
                     }
                 }
             }
             ScriptAction { script: isla.visible = false }
             ParallelAnimation {
-                NumberAnimation { target: onda; property: "r"; from: 0; to: 1; duration: 900; easing.type: Easing.OutCubic }
+                NumberAnimation { target: onda; property: "r"; from: 0; to: 1; duration: 900; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] }
                 NumberAnimation { target: onda; property: "opacity"; from: 0.7; to: 0; duration: 900 }
                 NumberAnimation { target: luz; property: "opacity"; to: 1; duration: 900 }
                 SequentialAnimation {
                     PauseAnimation { duration: 100 }
                     ParallelAnimation {
                         NumberAnimation { target: nombre; property: "opacity"; to: 1; duration: 500 }
-                        NumberAnimation { target: nombre; property: "baja"; to: 0; duration: 600; easing.type: Easing.OutCubic }
+                        NumberAnimation { target: nombre; property: "baja"; to: 0; duration: 720; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] }
                     }
                 }
             }

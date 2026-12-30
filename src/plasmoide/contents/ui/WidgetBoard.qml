@@ -1,6 +1,7 @@
 // Widgets del escritorio: solo los que tú pongas. «Editar widgets» permite añadirlos, moverlos,
 // cambiarles el tamaño y quitarlos. Mantener pulsado uno también entra a editar.
 import QtQuick
+import "turno.js" as Turno
 import QtQml
 import QtQuick.Window
 import org.kde.kirigami as Kirigami
@@ -26,7 +27,7 @@ Item {
     property string wall: ""             // tu fondo de pantalla: se ve desenfocado dentro de cada widget
     readonly property bool dark: Kirigami.Theme.backgroundColor.hslLightness < 0.5
     onDarkChanged: readWall()
-    function readWall() { exec.connectSource("python3 " + q(scriptDir + "/widgets.py") + " fondo " + (dark ? "oscuro" : "claro") + " # " + (++n)) }
+    function readWall() { exec.connectSource("python3 " + q(scriptDir + "/widgets.py") + " fondo " + (dark ? "oscuro" : "claro") + " # " + Turno.s("widgetboard:29")) }
     Timer { interval: 6000; repeat: true; running: items.count > 0 || board.editing; onTriggered: board.readWall() }
     property var photoSets: ({})         // origen -> rutas
     property var asked: ({})
@@ -35,7 +36,7 @@ Item {
     function needPhotos(src, again) {
         if (asked[src] && !again) return
         asked[src] = true
-        exec.connectSource("python3 " + q(scriptDir + "/galeria.py") + " fotos " + q(Qt.btoa(src)) + " # " + (++n) + " k=" + encodeURIComponent(src))
+        exec.connectSource("python3 " + q(scriptDir + "/galeria.py") + " fotos " + q(Qt.btoa(src)) + " # " + Turno.s("widgetboard:38") + " k=" + encodeURIComponent(src))
     }
     function setSrc(i, src) {
         items.setProperty(i, "src", src)
@@ -45,12 +46,12 @@ Item {
     // el selector de archivos se abre fuera del modo de edición, que taparía el diálogo
     function pick(i, folder) {
         picking = i; chooser = -1; editing = false
-        exec.connectSource("kdialog --title 'Fotos del widget' " + (folder ? "--getexistingdirectory \"$(xdg-user-dir PICTURES)\"" : "--multiple --separate-output --getopenfilename \"$(xdg-user-dir PICTURES)\"") + " 2>/dev/null # " + (folder ? "carpeta " : "archivos ") + (++n))
+        exec.connectSource("kdialog --title 'Fotos del widget' " + (folder ? "--getexistingdirectory \"$(xdg-user-dir PICTURES)\"" : "--multiple --separate-output --getopenfilename \"$(xdg-user-dir PICTURES)\"") + " 2>/dev/null # " + (folder ? "carpeta " : "archivos ") + Turno.s("widgetboard:48"))
     }
     readonly property bool needSys: has("system") || editing
     property int rev: 0
     function has(kind) { var r = rev; for (var i = 0; i < items.count; i++) if (items.get(i).kind === kind) return true; return false }
-    Timer { interval: 4000; repeat: true; triggeredOnStart: true; running: board.needSys; onTriggered: exec.connectSource("python3 " + board.q(board.scriptDir + "/widgets.py") + " sys # " + (++board.n)) }
+    Timer { interval: 4000; repeat: true; triggeredOnStart: true; running: board.needSys; onTriggered: exec.connectSource("python3 " + board.q(board.scriptDir + "/widgets.py") + " sys # " + Turno.s("widgetboard:53")) }
     onEditingChanged: { chooser = -1; moving = false; tucked = false; if (editing) { asked = ({}); needPhotos(""); readWall(); lift() } }
 
     property int born: -1
@@ -158,7 +159,7 @@ Item {
         rev++
         dodge()
         if (editing) lift()
-        exec.connectSource("python3 " + q(scriptDir + "/widgets.py") + " set " + Qt.btoa(JSON.stringify(out)) + " # " + (++n))
+        exec.connectSource("python3 " + q(scriptDir + "/widgets.py") + " set " + Qt.btoa(JSON.stringify(out)) + " # " + Turno.s("widgetboard:161"))
     }
     ListModel { id: items }
     P5Support.DataSource {
@@ -217,10 +218,15 @@ Item {
             property real reach: 0
             readonly property int slack: 24        // margen para el rebote, a cada lado
             onGoalChanged: { reach = Math.max(reach, Math.ceil(goal * 1.12) + 8); go.restart(); settle.restart() }
-            Component.onCompleted: { reach = Math.ceil(goal); aside = goal }
+            Component.onCompleted: {
+                if (board.host && board.host.pinScreen) board.host.pinScreen(w)
+                _screenReady = true
+                reach = Math.ceil(goal); aside = goal
+            }
             Timer { id: settle; interval: 950; onTriggered: w.reach = Math.ceil(w.goal) }
             transientParent: null
-            visible: !editor.visible
+            property bool _screenReady: false
+            visible: _screenReady && !editor.visible
             onVisibleChanged: if (visible) appear.restart()
             color: "transparent"
             flags: Qt.FramelessWindowHint
@@ -235,14 +241,14 @@ Item {
             MouseArea { anchors.fill: shown; onPressAndHold: board.edit() }
             WidgetFace { id: shown; x: w.slack + Math.round(w.aside); kind: w.kind; v: w.v; k: w.k; host: board.host; solid: !frost.ok; sys: board.sys; photos: board.photoSets[w.src] || []
                 wall: board.wall; screenW: editor.width; screenH: editor.height; at: Qt.point(Math.round(w.px + w.aside), w.py) }
-            NumberAnimation { id: appear; target: shown; property: "opacity"; from: 0.3; to: 1; duration: 320; easing.type: Easing.OutCubic }
+            NumberAnimation { id: appear; target: shown; property: "opacity"; from: 0.3; to: 1; duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] }
             Frost { id: frost; target: w.contentItem; running: w.visible; interval: settle.running ? 16 : 100 }
         }
     }
 
     // modo de edición: pantalla completa, con la galería abajo (como en macOS Tahoe)
     property real reveal: editing ? 1 : 0
-    Behavior on reveal { NumberAnimation { duration: board.editing ? 520 : 300; easing.type: board.editing ? Easing.OutBack : Easing.InCubic; easing.overshoot: 0.8 } }
+    Behavior on reveal { NumberAnimation { duration: board.editing ? 520 : 300; easing.type: Easing.BezierSpline; easing.bezierCurve: board.editing ? [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] : [0.32, 0, 0.67, 0, 1, 1] } }
     property string filter: ""
     property real size: 1
     Window {
@@ -257,6 +263,7 @@ Item {
         LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorBottom | LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorRight
         LayerShell.Window.exclusionZone: -1
         LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityOnDemand
+        Component.onCompleted: if (board.host && board.host.pinScreen) board.host.pinScreen(editor)
         onVisibleChanged: if (visible) requestActivate()
         Shortcut { sequence: "Escape"; onActivated: board.editing = false }
         Rectangle { anchors.fill: parent; color: "black"; opacity: 0.18 * Math.min(1, board.reveal) }
@@ -278,22 +285,22 @@ Item {
                 // al arrastrar la galería se aparta y todos vuelven a su sitio real, para alinear bien
                 property real ux: dragged || board.moving ? 0 : up.x
                 property real uy: dragged || board.moving ? 0 : up.y
-                Behavior on ux { enabled: !move.pressed; NumberAnimation { duration: 460; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
-                Behavior on uy { enabled: !move.pressed; NumberAnimation { duration: 460; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
+                Behavior on ux { enabled: !move.pressed; NumberAnimation { duration: 460; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
+                Behavior on uy { enabled: !move.pressed; NumberAnimation { duration: 460; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
                 x: px + ux * Math.min(1, board.reveal); y: py + uy * Math.min(1, board.reveal); width: f.width; height: f.height
                 z: move.pressed || board.chooser === index ? 8 : 1
                 scale: leaving ? 0 : (move.pressed ? 1.05 : 1)
                 opacity: leaving ? 0 : 1
-                Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
+                Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] } }
                 Behavior on opacity { NumberAnimation { duration: 240 } }
                 Timer { id: gone; interval: 260; onTriggered: { items.remove(e.index); board.save() } }
                 // el recién añadido vuela desde la galería hasta su sitio
                 Component.onCompleted: if (board.born === index) flyIn.start()
                 ParallelAnimation {
                     id: flyIn
-                    NumberAnimation { target: hop; property: "x"; from: board.bornFrom.x - e.px; to: 0; duration: 560; easing.type: Easing.OutCubic }
-                    NumberAnimation { target: hop; property: "y"; from: board.bornFrom.y - e.py; to: 0; duration: 560; easing.type: Easing.OutBack; easing.overshoot: 1.4 }
-                    NumberAnimation { target: f; property: "scale"; from: 0.4; to: 1; duration: 560; easing.type: Easing.OutBack }
+                    NumberAnimation { target: hop; property: "x"; from: board.bornFrom.x - e.px; to: 0; duration: 670; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] }
+                    NumberAnimation { target: hop; property: "y"; from: board.bornFrom.y - e.py; to: 0; duration: 560; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] }
+                    NumberAnimation { target: f; property: "scale"; from: 0.4; to: 1; duration: 560; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] }
                 }
                 transform: Translate { id: hop }
                 // tiemblan mientras se editan, como en iOS
@@ -356,7 +363,7 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter; anchors.top: parent.bottom; anchors.topMargin: 6
                     width: 180; height: opts.height + 12; radius: 18; color: "#f21c1c22"; border.width: 1; border.color: "#30ffffff"
                     scale: visible ? 1 : 0.7
-                    Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
+                    Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] } }
                     Column {
                         id: opts
                         x: 6; y: 6
@@ -415,7 +422,7 @@ Item {
             width: Math.min(940, editor.width - 80); height: 420; radius: 34
             x: (editor.width - width) / 2
             property real away: board.moving || board.tucked ? 1 : 0
-            Behavior on away { NumberAnimation { duration: 340; easing.type: Easing.OutCubic } }
+            Behavior on away { NumberAnimation { duration: 340; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] } }
             y: editor.height - (height + 24) * board.reveal + (height - 40) * away
             color: Qt.alpha(Kirigami.Theme.backgroundColor, glass.ok ? 0.34 : 0.92)
             border.width: 1; border.color: Qt.alpha(Kirigami.Theme.textColor, 0.12)
@@ -512,7 +519,7 @@ Item {
                                     PauseAnimation { duration: Math.min(tile.index, 10) * 40 }
                                     ParallelAnimation {
                                         NumberAnimation { target: tile; property: "opacity"; to: 1; duration: 260 }
-                                        NumberAnimation { target: rise; property: "y"; to: 0; duration: 420; easing.type: Easing.OutBack }
+                                        NumberAnimation { target: rise; property: "y"; to: 0; duration: 420; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] }
                                     }
                                 }
                             }
@@ -522,7 +529,7 @@ Item {
                                 y: (tile.height - 30 - height) / 2
                                 kind: tile.modelData.kind; v: tile.modelData.v; k: tile.fit; host: board.host; solid: !glass.ok; sys: board.sys; photos: board.photoSets[""] || []
                                 scale: pick.pressed ? 0.94 : (pick.containsMouse ? 1.05 : 1)
-                                Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+                                Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] } }
                             }
                             Rectangle {
                                 anchors.right: preview.right; anchors.top: preview.top; anchors.margins: -5

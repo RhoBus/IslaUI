@@ -79,6 +79,10 @@ qt_add_qml_module(cristal-settings
         qml/IslaUpdate.qml
         qml/LiquidRim.qml
         qml/Welcome.qml
+        qml/Nubes.qml
+        qml/Pildora.qml
+        qml/NumeroVersion.qml
+        qml/Dibujo.qml
 )
 
 file(GLOB CRISTAL_ICONS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} icons/*.svg)

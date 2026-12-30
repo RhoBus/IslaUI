@@ -77,7 +77,8 @@ def main():
     if listo and not error:
         cosas = novedades(carpeta, antes, despues)
         if cosas:
-            guardar(PENDIENTES, {"version": despues, "novedades": cosas})
+            guardar(PENDIENTES, {"version": despues, "novedades": cosas,
+                                 "beta": bool(leer(os.path.join(carpeta, "src/plasmoide/metadata.json"), {}).get("X-IslaUI-Beta"))})
         estado.update(estado="listo", paso=estado["total"], texto="Actualizado", novedades=bool(cosas))
     else:
         estado.update(estado="error", texto=error or "La actualización no terminó. Revisa ~/islaui-instalador.log")

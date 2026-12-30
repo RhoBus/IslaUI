@@ -8,6 +8,8 @@ import org.kde.layershell as LayerShell
 Window {
     id: bar
     property Component island
+    property var targetScreen: null
+    property var pinFn: null
     readonly property int barH: 44
     // geometría que usa la isla para colocar sus menús y ventanas
     readonly property var geo: ({ x: Screen.virtualX, y: Screen.virtualY, width: Screen.width, height: barH, screenH: Screen.height })
@@ -26,7 +28,10 @@ Window {
     LayerShell.Window.exclusionZone: 0
     LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
     // primero la sombra, para que quede debajo de los iconos
-    Component.onCompleted: { rest(); shadeWin.visible = true; visible = true }
+    Component.onCompleted: {
+        if (pinFn) { pinFn(bar, targetScreen); pinFn(shadeWin, targetScreen) }
+        rest(); shadeWin.visible = true; visible = true
+    }
     onRaisedChanged: requestUpdate()
 
     // Sombra del escritorio: más alta que la barra y con caída curva, para que no se vea dónde termina.
@@ -107,8 +112,8 @@ Window {
     Timer { id: hideTimer; interval: 700; onTriggered: hideAnim.restart() }
     ParallelAnimation {
         id: showAnim
-        NumberAnimation { target: content; property: "y"; to: 0; duration: 460; easing.type: Easing.OutQuint }
-        NumberAnimation { target: content; property: "opacity"; to: 1; duration: 300; easing.type: Easing.OutCubic }
+        NumberAnimation { target: content; property: "y"; to: 0; duration: 550; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] }
+        NumberAnimation { target: content; property: "opacity"; to: 1; duration: 300; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] }
     }
     SequentialAnimation {
         id: hideAnim
@@ -121,6 +126,7 @@ Window {
 
     // franja de 2 px pegada al borde, siempre encima de las ventanas normales (no de las de pantalla completa)
     Window {
+        id: stripWin
         transientParent: null
         width: Screen.width
         height: 2
@@ -131,7 +137,7 @@ Window {
         LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorRight
         LayerShell.Window.exclusionZone: -1
         LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
-        Component.onCompleted: visible = true
+        Component.onCompleted: { if (bar.pinFn) bar.pinFn(stripWin, bar.targetScreen); visible = true }
         Item { anchors.fill: parent; HoverHandler { id: stripHover } }
     }
     // El puntero se vigila en el contenedor de todo: si estuviera en una capa aparte, al pasar sobre

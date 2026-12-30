@@ -848,4 +848,6 @@ void Backend::setBlur(QObject *obj, int radius, bool enabled)
     // para no sumar una segunda capa encima de desenfoques de terceros.
     const bool contrast = enabled && effectEnabled(QStringLiteral("contrast"), true);
     KWindowEffects::enableBackgroundContrast(w, contrast, 1.0, 1.0, 1.6, region);
+    // la zona nueva no se aplica hasta que la ventana vuelve a dibujarse
+    QMetaObject::invokeMethod(w, "update");
 }

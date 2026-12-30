@@ -25,15 +25,9 @@ Window {
 
     // ---------- entrada y salida ----------
     property real reveal: 0
-    NumberAnimation { id: appear; target: win; property: "reveal"; from: 0; to: 1; duration: 380; easing.type: Easing.OutBack; easing.overshoot: 0.9; onFinished: win.refreshBlur() }
-    SequentialAnimation {
-        id: closing
-        // el desenfoque cubre toda la ventana: se quita antes de encogerla
-        ScriptAction { script: Backend.setBlur(win, win.r, false) }
-        NumberAnimation { target: win; property: "reveal"; to: 0; duration: 170; easing.type: Easing.InCubic }
-        ScriptAction { script: win.close() }
-    }
-    function dismiss() { if (!closing.running) { appear.stop(); closing.start() } }
+    NumberAnimation { id: appear; target: win; property: "reveal"; from: 0; to: 1; duration: 380; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1]; onFinished: win.refreshBlur() }
+    // el cierre lo anima KWin, con el cristal puesto: aquí no se encoge ni se quita el desenfoque
+    function dismiss() { appear.stop(); win.close() }
 
     function go(id, push) {
         if (!Pages.pages[id]) id = "temas"
@@ -46,7 +40,10 @@ Window {
         scroller.contentY = 0
     }
 
-    function refreshBlur() { if (!appear.running && !closing.running) Backend.setBlur(win, win.r, true) }
+    // se enciende con la ventana ya casi a su tamaño, sin esperar a que termine la animación
+    readonly property bool casiEntera: reveal > 0.85
+    function refreshBlur() { if (casiEntera) Backend.setBlur(win, win.r, true) }
+    onCasiEnteraChanged: refreshBlur()
     Timer { id: blurTimer; interval: 40; onTriggered: win.refreshBlur() }
     onWidthChanged: blurTimer.restart()
     onHeightChanged: blurTimer.restart()
@@ -90,6 +87,7 @@ Window {
         RowLayout {
             anchors.fill: parent
             spacing: 0
+            visible: !win.novedades.novedades     // la bienvenida va sobre el mismo cristal
 
             Sidebar {
                 id: sidebar
@@ -187,6 +185,7 @@ Window {
             radius: win.r
             version: win.novedades.version || ""
             cosas: win.novedades.novedades || []
+            beta: !!win.novedades.beta
             onCerrar: {
                 Backend.run("python3", [win.ajustesIsla, "novedades-vistas"])
                 win.novedades = ({})

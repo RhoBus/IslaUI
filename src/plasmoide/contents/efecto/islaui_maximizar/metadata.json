@@ -1,0 +1,22 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Julian G"
+            }
+        ],
+        "Category": "Appearance",
+        "Description": "Maximizar y restaurar con un deslizamiento suave",
+        "EnabledByDefault": false,
+        "Icon": "preferences-system-windows",
+        "Id": "islaui_maximizar",
+        "License": "GPL-2.0-or-later",
+        "Name": "IslaUI: maximizar",
+        "Version": "1.0"
+    },
+    "X-KDE-Ordering": 50,
+    "X-KWin-Exclusive-Category": "maximize",
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}

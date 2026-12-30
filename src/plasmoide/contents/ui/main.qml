@@ -1,10 +1,12 @@
 import QtQml.Models
 import QtQuick
+import "turno.js" as Turno
 import QtQuick.Window
 import QtQuick.Layouts
 import QtQuick.Effects
 import QtQuick.Shapes
 import QtQml
+import QtCore
 import QtQuick.Controls as QQC
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
@@ -28,6 +30,36 @@ PlasmoidItem {
     property bool ccOpen: false
 
     readonly property string scriptDir: Qt.resolvedUrl("../scripts").toString().replace("file://", "")
+    readonly property var targetScreen: {
+        var screens = Qt.application.screens
+        if (!screens || screens.length === 0) return null
+        var sg = Plasmoid.containment ? Plasmoid.containment.screenGeometry : null
+        if (sg && sg.width > 0) {
+            for (var i = 0; i < screens.length; i++) {
+                var s = screens[i]
+                if (Math.abs(s.virtualX - sg.x) < 2 && Math.abs(s.virtualY - sg.y) < 2
+                        && Math.abs(s.width - sg.width) < 2 && Math.abs(s.height - sg.height) < 2)
+                    return s
+            }
+            for (var j = 0; j < screens.length; j++) {
+                if (Math.abs(screens[j].width - sg.width) < 2 && Math.abs(screens[j].height - sg.height) < 2)
+                    return screens[j]
+            }
+        }
+        return screens[0]
+    }
+    Loader {
+        id: screenBlur
+        source: StandardPaths.writableLocation(StandardPaths.GenericDataLocation) + "/dynamic-island/blur/BlurImpl.qml"
+    }
+    function pinScreen(win, customScreen) {
+        if (!win) return
+        var s = customScreen || root.targetScreen
+        if (!s) return
+        win.screen = s
+        if (screenBlur.status === Loader.Ready && screenBlur.item && typeof screenBlur.item.pinScreen === "function")
+            screenBlur.item.pinScreen(win, s.name)
+    }
 
     // Limpieza única: si una versión anterior dejó el panel con la ocultación desactivada, se restaura
     Component.onCompleted: {
@@ -39,14 +71,14 @@ PlasmoidItem {
     }
 
     // si la isla quedó puesta dos veces, se deja una (ver una-sola.sh)
-    Timer { interval: 8000; running: true; onTriggered: ctl.run("sh \"" + root.scriptDir + "/una-sola.sh\" # " + Date.now()) }
+    Timer { interval: 8000; running: true; onTriggered: ctl.run("sh \"" + root.scriptDir + "/una-sola.sh\" # " + Turno.s("main:42")) }
 
     // versión nueva: avisos.py decide si toca mirar (cada 30 min) y si ya se avisó; va aparte para esperar el clic
     Timer {
         interval: 90000; running: true; repeat: true
         onTriggered: {
             interval = 600000
-            ctl.run("systemd-run --user --collect --quiet --unit=islaui-aviso python3 \"" + root.scriptDir + "/avisos.py\" 2>/dev/null # " + Date.now())
+            ctl.run("systemd-run --user --collect --quiet --unit=islaui-aviso python3 \"" + root.scriptDir + "/avisos.py\" 2>/dev/null # " + Turno.s("main:49"))
         }
     }
 
@@ -64,7 +96,7 @@ PlasmoidItem {
     }
     // Los ajustes viven en Configuración de Isla; la ventana propia queda para cuando no está instalada
     function openSettings() {
-        settingsOpen.connectSource("b=\"$HOME/.local/bin/cristal-settings\"; if [ -x \"$b\" ] && [ -e \"${XDG_DATA_HOME:-$HOME/.local/share}/islaui/configuracion.islaui\" ]; then setsid -f \"$b\" islaui >/dev/null 2>&1; echo app; else echo ventana; fi # " + Date.now())
+        settingsOpen.connectSource("b=\"$HOME/.local/bin/cristal-settings\"; if [ -x \"$b\" ] && [ -e \"${XDG_DATA_HOME:-$HOME/.local/share}/islaui/configuracion.islaui\" ]; then setsid -f \"$b\" islaui >/dev/null 2>&1; echo app; else echo ventana; fi # " + Turno.s("main:67"))
     }
     P5Support.DataSource {
         id: settingsOpen
@@ -83,13 +115,13 @@ PlasmoidItem {
             try { root.prefs = JSON.parse(data["stdout"]) } catch (e) { }
         }
     }
-    function readPrefs(what) { prefsRead.connectSource("python3 \"" + scriptDir + "/ajustes.py\" " + what + " # " + Date.now()) }
+    function readPrefs(what) { prefsRead.connectSource("python3 \"" + scriptDir + "/ajustes.py\" " + what + " # " + Turno.s("main:86")) }
     // Mission Control: se carga la primera vez que se pide
     Loader {
         id: mission
         active: false
         source: "Mission.qml"
-        onLoaded: item.show_()
+        onLoaded: { item.targetScreen = root.targetScreen; item.pinFn = root.pinScreen; item.show_() }
         onStatusChanged: if (status === Loader.Error) console.warn("IslaUI: no se pudo cargar Mission Control")
     }
     function toggleMission() { if (mission.item) mission.item.toggle(); else mission.active = true }
@@ -98,7 +130,7 @@ PlasmoidItem {
         id: stage
         readonly property bool wanted: root.prefs.stage === true
         onWantedChanged: {
-            if (wanted) setSource("Stage.qml", { "scriptDir": root.scriptDir })
+            if (wanted) setSource("Stage.qml", { "scriptDir": root.scriptDir, "targetScreen": root.targetScreen, "pinFn": root.pinScreen })
             else if (item) { item.stop(); stageOff.restart() }
         }
     }
@@ -120,7 +152,7 @@ PlasmoidItem {
     function sound(name) {
         if (prefs.sonidos === false) return
         var f = "\"" + scriptDir + "/../sounds/" + name + ".wav\""
-        ctl.run("pw-play " + f + " 2>/dev/null || paplay " + f + " # " + (++soundN))
+        ctl.run("pw-play " + f + " 2>/dev/null || paplay " + f + " # " + Turno.s("main:123"))
     }
     // IslaDrop: el envío lo lleva KDE Connect como tarea de Plasma. Se espera a que aparezca para
     // sonar cuando de verdad termina, falla o se cancela; si fue tan rápido que ni apareció, salió bien
@@ -164,7 +196,7 @@ PlasmoidItem {
             var t = timerList.get(i)
             if (!t.done && t.rest === 0 && timerNow >= t.until) {
                 timerList.setProperty(i, "done", true)
-                ctl.run("pw-play /usr/share/sounds/freedesktop/stereo/complete.oga # " + timerNow)
+                ctl.run("pw-play /usr/share/sounds/freedesktop/stereo/complete.oga # " + Turno.s("main:167"))
                 var c = islandCard(); if (c) c.show_("timer")
             }
             t = timerList.get(i)
@@ -224,7 +256,7 @@ PlasmoidItem {
     property string shotSince: String(Date.now() / 1000)
     property int shotSeq: 0
     function shotWatch() {
-        if (shotsWanted) shotWatcher.connectSource("python3 \"" + scriptDir + "/vigia.py\" " + shotSince + " # " + (++shotSeq))
+        if (shotsWanted) shotWatcher.connectSource("python3 \"" + scriptDir + "/vigia.py\" " + shotSince + " # " + (shotSeq = (shotSeq + 1) % 8))
     }
     P5Support.DataSource {
         id: shotWatcher
@@ -250,7 +282,7 @@ PlasmoidItem {
     readonly property bool shotsWanted: prefs.capturas === true
     onShotsWantedChanged: {
         if (!shotsWanted) return
-        ctl.run("python3 \"" + scriptDir + "/capturas.py\" on # " + Date.now())
+        ctl.run("python3 \"" + scriptDir + "/capturas.py\" on # " + Turno.s("main:253"))
         shotSince = String(Date.now() / 1000)
         shotWatch()
     }
@@ -297,8 +329,8 @@ PlasmoidItem {
         if (a === "mission") toggleMission()
         else if (a === "stage") toggleStage()
         else if (a === "spotlight") { if (spotlight.item) spotlight.item.toggle() }
-        else if (a === "escritorio") ctl.run("busctl --user call org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Component invokeShortcut s 'Show Desktop' # " + Date.now())
-        else if (a === "bloquear") ctl.run("loginctl lock-session # " + Date.now())
+        else if (a === "escritorio") ctl.run("busctl --user call org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Component invokeShortcut s 'Show Desktop' # " + Turno.s("main:300"))
+        else if (a === "bloquear") ctl.run("loginctl lock-session # " + Turno.s("main:301"))
     }
     // apariencia automática: se revisa cada pocos minutos
     Timer { interval: 300000; repeat: true; running: root.prefs.apariencia === "auto"; onTriggered: root.readPrefs("horario") }
@@ -339,13 +371,16 @@ PlasmoidItem {
 
     // ---- la app que suena se minimiza hacia la píldora ----
     property rect pillSpot: Qt.rect(0, 0, 0, 0)      // la píldora en pantalla (la da la barra)
+    property int titulos: 0
     property string mediaApp: ""                     // «pid|nombre|.desktop|nombre visible»
     property real pillHop: 0
     P5Support.DataSource {
         id: mediaAppSrc
         engine: "executable"
-        interval: 3000
-        connectedSources: root.barMode && root.mediaActive ? ["sh '" + root.scriptDir + "/mediaapp.sh'"] : []
+        interval: 10000
+        // con la canción en la orden, al cambiar se vuelve a mirar al momento
+        connectedSources: root.barMode && root.mediaActive
+            ? ["sh '" + root.scriptDir + "/mediaapp.sh' # " + root.mStatus + " " + root.titulos] : []
         onNewData: (source, data) => root.mediaApp = (data["stdout"] || "").trim()
     }
     function openMediaApp() {
@@ -357,12 +392,14 @@ PlasmoidItem {
     function bouncePill() { pillPulse = 2.4; pillPulseBack.restart(); hop.restart() }
     SequentialAnimation {
         id: hop
-        NumberAnimation { target: root; property: "pillHop"; to: -4; duration: 110; easing.type: Easing.OutQuad }
+        NumberAnimation { target: root; property: "pillHop"; to: -4; duration: 110; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] }
         NumberAnimation { target: root; property: "pillHop"; to: 0; duration: 480; easing.type: Easing.OutBounce }
     }
     property bool assistantCovering: false   // la píldora se convirtió en el asistente
     readonly property bool barHidden: barLoader.item !== null && barLoader.item.maximized && !barLoader.item.raised
     property bool pillPlayerOpen: false  // reproductor desplegado desde la píldora del panel
+    // todas las órdenes de música van al reproductor que está sonando
+    readonly property string pc: "bash \"" + scriptDir + "/reproductor.sh\" "
     function mediaCmd(c) { if (c.indexOf("playerctl position") === 0) seekHold.restart(); ctl.run(c) }
     // Control con el ratón (arrastrar, clic o rueda sobre la cápsula)
     property real osdPending: -1
@@ -381,7 +418,7 @@ PlasmoidItem {
             var p = Math.round(root.osdPending * 100)
             root.osdPending = -1
             if (root.osdKind === "brightness") root.mediaCmd("brightnessctl set " + Math.max(1, p) + "%")
-            else root.mediaCmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; wpctl set-volume @DEFAULT_AUDIO_SINK@ " + p + "%")
+            else root.ponerVolumen(p / 100)
         }
     }
     property bool bigPlayer: false     // reproductor grande (del tamaño del centro de control)
@@ -430,13 +467,13 @@ PlasmoidItem {
             root.mPos = root.mLen > 0 ? Math.min(root.mLen, root.mPos + dt) : root.mPos + dt
         }
     }
-    onMTitleChanged: { mPos = 0; mLen = 0; lastPolledPos = -1; stillPolls = 0 }
+    onMTitleChanged: { titulos = (titulos + 1) % 8; mPos = 0; mLen = 0; lastPolledPos = -1; stillPolls = 0 }
     property real mLen: 0
     P5Support.DataSource {
         engine: "executable"
         interval: root.posOpen ? 1000 : 4000
         connectedSources: (root.mStatus === "Playing" || root.posOpen)
-            ? ["echo \"$(playerctl position 2>/dev/null)@@$(playerctl metadata mpris:length 2>/dev/null)\""] : []
+            ? ["echo \"$(" + root.pc + "position 2>/dev/null)@@$(" + root.pc + "metadata mpris:length 2>/dev/null)\""] : []
         onNewData: (source, data) => {
             var o = (data["stdout"] || "").trim().split("@@")
             var p = parseFloat(o[0]) || 0
@@ -467,7 +504,7 @@ PlasmoidItem {
         Timer {
             id: bigVolApply
             interval: 70
-            onTriggered: root.mediaCmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; wpctl set-volume @DEFAULT_AUDIO_SINK@ " + Math.round(root.bigVol * 100) + "%")
+            onTriggered: root.ponerVolumen(root.bigVol)
         }
         P5Support.DataSource {
             engine: "executable"
@@ -507,6 +544,43 @@ PlasmoidItem {
         osdTimer.restart()
     }
 
+    // Volumen sin procesos: Plasma avisa de cada cambio (ver Volumen.qml)
+    Loader { id: volNat; source: "Volumen.qml" }
+    readonly property bool volNativo: volNat.item ? volNat.item.listo === true : false
+    property double volAviso: 0
+    onVolNativoChanged: if (volNativo) { lastVol = volNat.item.volume; lastMuted = volNat.item.muted }
+    Connections {
+        target: volNat.item
+        function onCambio() {
+            if (!root.volNativo) return
+            var v = volNat.item.volume, m = volNat.item.muted
+            var cambio = root.lastVol >= 0 && (Math.abs(v - root.lastVol) > 0.004 || m !== root.lastMuted)
+            root.lastVol = v; root.lastMuted = m
+            if (cambio && !root.ccOpen) { root.volAviso = Date.now(); root.showOsd("volume", v, m) }
+            if (cambio && waitRest.running) waitRest.restart()
+        }
+    }
+    // Brillo, igual que el volumen: directo y sin procesos (ver Brillo.qml)
+    Loader { id: briNat; source: "Brillo.qml" }
+    readonly property bool briNativo: briNat.item ? briNat.item.listo === true : false
+    property double briAviso: 0
+    onBriNativoChanged: if (briNativo) lastBri = briNat.item.value
+    Connections {
+        target: briNat.item
+        function onCambio() {
+            if (!root.briNativo) return
+            var v = briNat.item.value
+            var cambio = root.lastBri >= 0 && Math.abs(v - root.lastBri) > 0.004
+            root.lastBri = v
+            if (cambio && !root.ccOpen) { root.briAviso = Date.now(); root.showOsd("brightness", v, false) }
+            if (cambio && waitRest.running) waitRest.restart()
+        }
+    }
+    function ponerVolumen(x) {
+        if (volNativo) volNat.item.poner(x)
+        else mediaCmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; wpctl set-volume @DEFAULT_AUDIO_SINK@ " + Math.round(x * 100) + "%")
+    }
+
     function handleLevels(out, announce) {
         var m = {}
         out.split("\n").forEach(function (l) {
@@ -517,35 +591,35 @@ PlasmoidItem {
         var vm = (m.vol || "").match(/([0-9.]+)/)
         if (vm) vol = Math.min(1, parseFloat(vm[1]))
         var muted = (m.vol || "").indexOf("MUTED") !== -1
+        if (volNativo) { vol = volNat.item.volume; muted = volNat.item.muted }
         var bri = -1
         var b = parseFloat(m.bri), bm = parseFloat(m.bmax)
         if (bm > 0 && b >= 0) bri = b / bm
+        if (briNativo) bri = briNat.item.value
 
         if (announce && !root.ccOpen) {
             var evt = m.evt || ""
             var volChanged = root.lastVol >= 0 && vol >= 0 && (Math.abs(vol - root.lastVol) > 0.004 || muted !== root.lastMuted)
             var briChanged = root.lastBri >= 0 && bri >= 0 && Math.abs(bri - root.lastBri) > 0.004
             // Si el sistema pidió un OSD (teclas de volumen/brillo) se muestra aunque el valor no cambie (p. ej. al tope)
-            if (evt === "brightness" && bri >= 0) root.showOsd("brightness", bri, false)
-            else if (evt === "volume" && vol >= 0) root.showOsd("volume", vol, muted)
+            if (evt === "brightness" && bri >= 0) { if (Date.now() - root.briAviso > 300) root.showOsd("brightness", bri, false) }
+            // la tecla ya pudo mostrarlo la escucha nativa: no contarla dos veces
+            else if (evt === "volume" && vol >= 0) { if (Date.now() - root.volAviso > 300) root.showOsd("volume", vol, muted) }
             else if (volChanged) root.showOsd("volume", vol, muted)
             else if (briChanged) root.showOsd("brightness", bri, false)
         }
         root.lastVol = vol; root.lastMuted = muted; root.lastBri = bri
-        root.waitVol = root.norm(m.vol)
-        root.waitBri = root.norm(m.bri)
+        root.waitInit = false
     }
 
     // Bucle de espera por eventos. Cada ejecución usa una orden distinta (n) y se relanza AL INSTANTE
     // al terminar: el motor "executable" no permite re-ejecutar más de una vez por segundo con "interval".
     property int waitSeq: 0
-    property string waitVol: ""
-    property string waitBri: ""
+    property bool waitInit: true      // la primera lectura responde enseguida
     property bool waitFast: false     // hubo un cambio: la siguiente espera responde al momento
-    function norm(t) { return (t || "").replace(/[^A-Za-z0-9.]/g, "") }
     function startWait() {
-        waitSeq++
-        levelsWait.connectSource("bash \"" + scriptDir + "/wait.sh\" \"" + waitVol + "\" \"" + waitBri + "\" " + waitSeq + (waitFast ? " r" : ""))
+        waitSeq = (waitSeq + 1) % 8
+        levelsWait.connectSource("bash \"" + scriptDir + "/wait.sh\" " + waitSeq + (waitInit ? " i" : (waitFast ? " r" : " -")) + (volNativo || briNativo ? " " + (volNativo ? "n" : "") + (briNativo ? "b" : "") : ""))
     }
     P5Support.DataSource {
         id: levelsWait
@@ -554,13 +628,19 @@ PlasmoidItem {
             disconnectSource(source)
             var out = data["stdout"] || ""
             if (out === "") { retryTimer.restart(); return }
-            var v = root.waitVol, b = root.waitBri
+            var v = root.lastVol, b = root.lastBri
             root.handleLevels(out, true)
-            root.waitFast = v !== "" && (v !== root.waitVol || b !== root.waitBri)
-            root.startWait()
+            // el volumen nativo se escucha aparte: aquí solo cuenta si no lo hay
+            root.waitFast = (b >= 0 && Math.abs(root.lastBri - b) > 0.0005)
+                            || (!root.volNativo && v >= 0 && Math.abs(root.lastVol - v) > 0.004)
+            // Con la tecla pulsada Plasma ya avisa solo: no lanzar más procesos hasta que se suelte,
+            // que cada uno frena el dibujo del indicador
+            if (Date.now() - Math.max(root.volAviso, root.briAviso) < 500) waitRest.restart()
+            else root.startWait()
         }
     }
     Timer { id: retryTimer; interval: 2000; onTriggered: root.startWait() }
+    Timer { id: waitRest; interval: 500; onTriggered: root.startWait() }
 
     // el mismo altavoz que el de la barra (TVol)
     function barSpeaker(c, waves, muted) {
@@ -638,7 +718,7 @@ PlasmoidItem {
     P5Support.DataSource {
         engine: "executable"
         interval: 100
-        connectedSources: ["sh \"" + root.scriptDir + "/acwait.sh\" \"" + root.acState + "\""]
+        connectedSources: ["bash \"" + root.scriptDir + "/acwait.sh\" \"" + root.acState + "\""]
         onNewData: (source, data) => {
             var v = (data["stdout"] || "").trim()
             if (v !== "0" && v !== "1") return
@@ -652,8 +732,8 @@ PlasmoidItem {
     readonly property bool iconMuted: lastVol >= 0 ? lastMuted : stMuted
     P5Support.DataSource {
         engine: "executable"
-        interval: 3000
-        connectedSources: ["sh \"" + root.scriptDir + "/pillstatus.sh\""]
+        interval: root.statusMenu !== "" ? 3000 : 6000
+        connectedSources: ["sh \"" + root.scriptDir + "/pillstatus.sh\"" + (root.volNativo ? " n" : "")]
         onNewData: (source, data) => {
             var m = {}
             ;(data["stdout"] || "").split("\n").forEach(function (l) {
@@ -708,8 +788,8 @@ PlasmoidItem {
 
     P5Support.DataSource {
         engine: "executable"
-        connectedSources: ["playerctl metadata --format '{{status}}@@{{artist}}@@{{title}}@@{{mpris:artUrl}}' 2>/dev/null"]
-        interval: root.prefs.ahorro === true ? 3000 : 1000
+        connectedSources: [root.pc + "metadata --format '{{status}}@@{{artist}}@@{{title}}@@{{mpris:artUrl}}' 2>/dev/null"]
+        interval: root.prefs.ahorro === true ? 6000 : 4000
         onNewData: (source, data) => root.applyMedia(data["stdout"] || "")
     }
 
@@ -727,7 +807,7 @@ PlasmoidItem {
     }
     // Aviso al instante de pausa, reanudación o cambio de canción (sin esperar al sondeo)
     property int mediaSeq: 0
-    function mediaWatch() { mediaEvents.connectSource("bash \"" + scriptDir + "/mediawait.sh\" # " + (++mediaSeq)) }
+    function mediaWatch() { mediaEvents.connectSource("bash \"" + scriptDir + "/mediawait.sh\" # " + (mediaSeq = (mediaSeq + 1) % 8)) }
     P5Support.DataSource {
         id: mediaEvents
         engine: "executable"
@@ -744,7 +824,7 @@ PlasmoidItem {
         onNewData: (source, data) => { root.applyMedia(data["stdout"] || ""); disconnectSource(source) }
     }
     function refreshMedia() {
-        mediaNow.connectSource("playerctl metadata --format '{{status}}@@{{artist}}@@{{title}}@@{{mpris:artUrl}}' 2>/dev/null; :")
+        mediaNow.connectSource(pc + "metadata --format '{{status}}@@{{artist}}@@{{title}}@@{{mpris:artUrl}}' 2>/dev/null; :")
     }
     // Ráfaga de lecturas rápidas: el reproductor suele actualizar la carátula un instante DESPUÉS de la notificación
     Timer {
@@ -759,7 +839,7 @@ PlasmoidItem {
         id: ctl
         engine: "executable"
         onNewData: (source, data) => disconnectSource(source)
-        function run(c) { connectSource(c) }
+        function run(c) { connectSource(c.indexOf("playerctl ") === 0 ? root.pc + c.slice(10) : c) }
     }
 
 
@@ -768,7 +848,7 @@ PlasmoidItem {
     property var trayMenuItem: null
     property var trayRows: []
     function trayQ(t) { return "'" + String(t).replace(/'/g, "'\\''") + "'" }
-    function trayCall(args) { ctl.run("python3 " + scriptDir + "/tray.py " + args + " # " + Date.now()) }
+    function trayCall(args) { ctl.run("python3 " + scriptDir + "/tray.py " + args + " # " + Turno.s("main:795")) }
     P5Support.DataSource {
         engine: "executable"
         interval: 5000
@@ -811,7 +891,7 @@ PlasmoidItem {
         trayRows = []
         trayLoaded = false
         if (item.menu !== "" && item.menu !== "/NO_DBUSMENU")
-            trayMenuSrc.connectSource("python3 " + scriptDir + "/tray.py menu " + trayQ(item.svc) + " " + trayQ(item.menu) + " # " + Date.now())
+            trayMenuSrc.connectSource("python3 " + scriptDir + "/tray.py menu " + trayQ(item.svc) + " " + trayQ(item.menu) + " # " + Turno.s("main:838"))
         else trayLoaded = true
     }
     // Menús del lado izquierdo (app de la ventana maximizada): usan la misma tarjeta que la bandeja
@@ -822,7 +902,7 @@ PlasmoidItem {
         trayRows = rows || []
         trayLoaded = rows !== null
         if (!rows)
-            trayMenuSrc.connectSource("python3 " + scriptDir + "/tray.py menu " + trayQ(svc) + " " + trayQ(path) + " " + subId + " # " + Date.now())
+            trayMenuSrc.connectSource("python3 " + scriptDir + "/tray.py menu " + trayQ(svc) + " " + trayQ(path) + " " + subId + " # " + Turno.s("main:849"))
     }
     function trayClickRow(id) {
         if (!trayMenuItem) return
@@ -892,16 +972,16 @@ PlasmoidItem {
     function wxSearch(q) {
         if (q.trim() === "") return
         wxSearched = false
-        wxSearchSrc.connectSource("python3 " + scriptDir + "/weather.py search " + trayQ(q.trim()) + " # " + Date.now())
+        wxSearchSrc.connectSource("python3 " + scriptDir + "/weather.py search " + trayQ(q.trim()) + " # " + Turno.s("main:919"))
     }
     function wxSetPlace(r) {
         wxPin = r.name
         wxCity = r.name     // se ve al instante; el resto de datos llega en cuanto responde el servicio
-        wxRefresh.connectSource("python3 " + scriptDir + "/weather.py set " + r.lat + " " + r.lon + " " + trayQ(r.name) + " && python3 " + scriptDir + "/weather.py # " + Date.now())
+        wxRefresh.connectSource("python3 " + scriptDir + "/weather.py set " + r.lat + " " + r.lon + " " + trayQ(r.name) + " && python3 " + scriptDir + "/weather.py # " + Turno.s("main:924"))
     }
     function wxAuto() {
         wxPin = ""
-        wxRefresh.connectSource("python3 " + scriptDir + "/weather.py auto && python3 " + scriptDir + "/weather.py # " + Date.now())
+        wxRefresh.connectSource("python3 " + scriptDir + "/weather.py auto && python3 " + scriptDir + "/weather.py # " + Turno.s("main:928"))
     }
     property real wxFeels: 0
     property real wxHum: 0
@@ -994,7 +1074,7 @@ PlasmoidItem {
     }
     property int artSeq: 0
     function fetchArt(url) {
-        ++artSeq
+        artSeq = (artSeq + 1) % 8
         if (!url) { artSource = ""; return }
         artFetch.connectSource("python3 \"" + scriptDir + "/arte.py\" '" + url.replace(/'/g, "%27") + "' # " + artSeq)
     }
@@ -1230,7 +1310,7 @@ PlasmoidItem {
                 sourceSize: Qt.size(96, 96)
                 source: mc.host ? mc.host.osdSvg("prev", mc.ink) : ""
                 scale: bkm.pressed ? 0.8 : 1
-                Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
                 MouseArea { id: bkm; anchors.fill: parent; anchors.margins: -6; onClicked: mc.host.mediaCmd("playerctl previous") }
             }
             Image {
@@ -1239,7 +1319,7 @@ PlasmoidItem {
                 sourceSize: Qt.size(96, 96)
                 source: mc.host ? mc.host.osdSvg(mc.playing ? "pause" : "play", mc.ink) : ""
                 scale: ppm2.pressed ? 0.8 : 1
-                Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
                 MouseArea { id: ppm2; anchors.fill: parent; anchors.margins: -6; onClicked: mc.host.mediaCmd("playerctl play-pause") }
             }
             Image {
@@ -1248,7 +1328,7 @@ PlasmoidItem {
                 sourceSize: Qt.size(96, 96)
                 source: mc.host ? mc.host.osdSvg("next", mc.ink) : ""
                 scale: nxm.pressed ? 0.8 : 1
-                Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
                 MouseArea { id: nxm; anchors.fill: parent; anchors.margins: -6; onClicked: mc.host.mediaCmd("playerctl next") }
             }
         }
@@ -1279,7 +1359,7 @@ PlasmoidItem {
                     height: parent.height
                     radius: height / 2
                     color: mc.fillCol
-                    Behavior on width { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
+                    Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
                 }
             }
         }
@@ -1302,7 +1382,7 @@ PlasmoidItem {
             opacity: ibm.pressed ? 1 : 0
             scale: ibm.pressed ? 1 : 0.6
             Behavior on opacity { NumberAnimation { duration: 160 } }
-            Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+            Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] } }
         }
         Image {
             anchors.centerIn: parent
@@ -1311,7 +1391,7 @@ PlasmoidItem {
             fillMode: Image.PreserveAspectFit
             source: ib.host ? ib.host.osdSvg(ib.glyph, ib.tint) : ""
             scale: ibm.pressed ? 0.86 : 1
-            Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: 170; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
         }
         MouseArea { id: ibm; anchors.fill: parent; onClicked: ib.clicked() }
     }
@@ -1341,11 +1421,11 @@ PlasmoidItem {
         // ---- transformación líquida: el ancho va un poco por delante del alto ----
         property real mw: open ? 1 : 0
         Behavior on mw {
-            NumberAnimation { id: wAnim; duration: ip.open ? 460 : 400; easing.type: Easing.OutBack; easing.overshoot: ip.open ? 1.15 : 0.9 }
+            NumberAnimation { id: wAnim; duration: ip.open ? 460 : 400; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] }
         }
         property real mh: open ? 1 : 0
         Behavior on mh {
-            NumberAnimation { id: hAnim; duration: ip.open ? 580 : 440; easing.type: Easing.OutBack; easing.overshoot: ip.open ? 1.35 : 0.7 }
+            NumberAnimation { id: hAnim; duration: ip.open ? 580 : 440; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] }
         }
         // el contenido (0 → 1) se enfoca al abrir y se desenfoca enseguida al cerrar
         property real tl: open ? 1 : 0
@@ -1481,7 +1561,7 @@ PlasmoidItem {
             property real sx: 1
             transformOrigin: Item.Center
             scale: ip.playing ? 1.0 : 0.8
-            Behavior on scale { NumberAnimation { duration: 620; easing.type: Easing.OutBack; easing.overshoot: 1.8 } }
+            Behavior on scale { NumberAnimation { duration: 620; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] } }
             transform: [ Scale { origin.x: 30; origin.y: 30; xScale: icv.sx }, Emerge { v: ip.rv(0.05); ox: ip.cx; px: icv.x; py: icv.y } ]
             Image {
                 id: icvImg
@@ -1516,7 +1596,7 @@ PlasmoidItem {
             SequentialAnimation {
                 id: swap
                 NumberAnimation { target: icv; property: "sx"; to: 0.05; duration: 150; easing.type: Easing.InCubic }
-                NumberAnimation { target: icv; property: "sx"; to: 1; duration: 460; easing.type: Easing.OutBack; easing.overshoot: 1.6 }
+                NumberAnimation { target: icv; property: "sx"; to: 1; duration: 460; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] }
             }
         }
         Connections {
@@ -1582,7 +1662,7 @@ PlasmoidItem {
                             width: 3; radius: 1.5
                             height: Math.max(3, iwave.lv[index] * iwave.height * (ip.playing ? 1 : 0.15))
                             color: Qt.rgba(1, 1, 1, 0.6)
-                            Behavior on height { NumberAnimation { duration: 120; easing.type: Easing.OutQuad } }
+                            Behavior on height { NumberAnimation { duration: 140; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
                         }
                     }
                 }
@@ -1609,7 +1689,7 @@ PlasmoidItem {
                 height: ipm.pressed ? 9 : 4
                 radius: height / 2
                 color: Qt.rgba(1, 1, 1, 0.22)
-                Behavior on height { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                Behavior on height { NumberAnimation { duration: 170; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
                 Rectangle {
                     width: Math.max(parent.height, ip.frac * parent.width)
                     height: parent.height; radius: height / 2
@@ -1697,7 +1777,7 @@ PlasmoidItem {
         var k = appIconKey(entry, app, hint)
         if (appIcons[k] !== undefined || appIconAsked[k]) return
         appIconAsked[k] = true
-        var id = ++appIconSeq
+        var id = (appIconSeq = (appIconSeq + 1) % 200)
         appIconIds[id] = k
         appIconRes.connectSource("bash \"" + scriptDir + "/appicon.sh\" \"" + sane(entry) + "\" \"" + sane(app) + "\" \""
                                  + sane(hint) + "\" " + id)
@@ -1766,7 +1846,7 @@ PlasmoidItem {
     function launchApp(entry) {
         if (!entry) return
         var e = sane(entry).replace(/\.desktop$/, "")
-        launchSrc.connectSource("gtk-launch '" + e + "' 2>/dev/null || kioclient6 exec 'applications:" + e + ".desktop' 2>/dev/null || kioclient5 exec 'applications:" + e + ".desktop' # " + Date.now())
+        launchSrc.connectSource("gtk-launch '" + e + "' 2>/dev/null || kioclient6 exec 'applications:" + e + ".desktop' 2>/dev/null || kioclient5 exec 'applications:" + e + ".desktop' # " + Turno.s("main:1793"))
     }
     function toastAct(i, actId) {
         var t = toasts.get(i)
@@ -1817,10 +1897,13 @@ PlasmoidItem {
         return o
     }
 
+    // el botón para cambiar de app de notas sobre Keep y OneNote
+    Loader { Component.onCompleted: setSource("NotasBoton.qml", { "scriptDir": root.scriptDir, "pinFn": root.pinScreen }) }
+
     // Faro ocupa el lugar de KRunner; si no carga, KRunner vuelve
     Loader {
         id: spotlight
-        Component.onCompleted: setSource("Spotlight.qml", { "scriptDir": root.scriptDir })
+        Component.onCompleted: setSource("Spotlight.qml", { "scriptDir": root.scriptDir, "targetScreen": root.targetScreen, "pinFn": root.pinScreen })
         onStatusChanged: if (status === Loader.Error) spotlightWait.connectSource("sh \"" + root.scriptDir + "/spotlight-atajo.sh\" quitar")
     }
     // el asistente
@@ -1835,7 +1918,7 @@ PlasmoidItem {
         property int serial: 0
         function arm() {
             connectSource("busctl --user --json=short --timeout=3600 call org.kde.krunner /org/islaui org.islaui.Spotlight Wait u "
-                          + serial + " || sleep 5 # " + (++n))
+                          + serial + " || sleep 5 # " + Turno.s("main:1862"))
         }
         Component.onCompleted: arm()
         onNewData: (source, data) => {
@@ -1847,6 +1930,7 @@ PlasmoidItem {
                 var order = JSON.parse(reply[1])
                 if (order.kind === "assistant" && order.text.indexOf("@timer:") === 0) { if (spotlight.item) spotlight.item.close(); root.addTimer(parseInt(order.text.slice(7))) }
                 else if (order.kind === "assistant" && order.text === "@isladrop") { if (spotlight.item) spotlight.item.close(); root.openDrop() }
+                else if (order.kind === "assistant" && order.text.indexOf("@isladrop:") === 0) { if (spotlight.item) spotlight.item.close(); root.sendToPhone(["file://" + order.text.slice(10).split("/").map(encodeURIComponent).join("/")]) }
                 else if (order.kind === "assistant" && order.text === "@galeria") { if (spotlight.item) spotlight.item.close(); root.openGallery() }
                 else if (order.kind === "assistant" && order.text === "@widgets") { if (spotlight.item) spotlight.item.close(); root.editWidgets() }
                 else if (order.kind === "assistant" && order.text === "@escenario") { if (spotlight.item) spotlight.item.close(); root.toggleStage() }
@@ -1884,14 +1968,14 @@ PlasmoidItem {
     Plasmoid.backgroundHints: barMode ? PlasmaCore.Types.NoBackground : PlasmaCore.Types.DefaultBackground
     Loader {
         id: barLoader
-        Component.onCompleted: if (root.barMode) setSource("Bar.qml", { "island": islandComp })
+        Component.onCompleted: if (root.barMode) setSource("Bar.qml", { "island": islandComp, "targetScreen": root.targetScreen, "pinFn": root.pinScreen })
         onStatusChanged: if (status === Loader.Error) console.warn("DynamicIsland: no se pudo crear la barra")
     }
 
     // Dock propio (abajo). Si fallara, la barra sigue funcionando
     Loader {
         id: dockLoader
-        Component.onCompleted: if (root.barMode) setSource("Dock.qml", { "scriptDir": root.scriptDir })
+        Component.onCompleted: if (root.barMode) setSource("Dock.qml", { "scriptDir": root.scriptDir, "targetScreen": root.targetScreen, "pinFn": root.pinScreen })
         onStatusChanged: if (status === Loader.Error) console.warn("DynamicIsland: no se pudo crear el dock")
     }
     // en el modo de edición de Plasma el dock se quita para no tapar sus ajustes
@@ -1915,7 +1999,7 @@ PlasmoidItem {
         property int latidoN: 0
         Timer {
             interval: 5000; repeat: true; running: true; triggeredOnStart: true
-            onTriggered: ctl.run("mkdir -p \"${XDG_CACHE_HOME:-$HOME/.cache}/islaui\" && touch \"${XDG_CACHE_HOME:-$HOME/.cache}/islaui/latido\" # " + (++compact.latidoN))
+            onTriggered: ctl.run("mkdir -p \"${XDG_CACHE_HOME:-$HOME/.cache}/islaui\" && touch \"${XDG_CACHE_HOME:-$HOME/.cache}/islaui/latido\" # " + Turno.s("main:1942"))
         }
 
         readonly property bool hasMedia: root.mediaActive
@@ -1991,9 +2075,9 @@ PlasmoidItem {
         readonly property real targetSlot: (mode === "idle" ? targetW : targetW + 2 * (wing + 14)) + 24
         // 0 = hora e iconos dentro de la píldora, 1 = separados a los lados
         property real detach: mode === "idle" ? 0 : 1
-        Behavior on detach { NumberAnimation { duration: 640; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
+        Behavior on detach { NumberAnimation { duration: 640; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
         property real w: targetW
-        Behavior on w { NumberAnimation { duration: 480; easing.type: Easing.OutBack; easing.overshoot: 0.8 } }
+        Behavior on w { NumberAnimation { duration: 480; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
 
         // Ancho que el widget reserva en el panel: cambia de golpe y nunca durante la animación.
         // Si cambiara fotograma a fotograma, el panel entero se redimensionaría y "temblaría".
@@ -2026,9 +2110,9 @@ PlasmoidItem {
         }
         ParallelAnimation {
             id: appearAnim
-            NumberAnimation { target: compact; property: "grow"; from: 0; to: 1; duration: 680; easing.type: Easing.OutBack; easing.overshoot: 1.7 }
+            NumberAnimation { target: compact; property: "grow"; from: 0; to: 1; duration: 680; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] }
             SequentialAnimation {
-                NumberAnimation { target: compact; property: "pop"; from: 0.3; to: 1.16; duration: 230; easing.type: Easing.OutCubic }
+                NumberAnimation { target: compact; property: "pop"; from: 0.3; to: 1.16; duration: 230; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] }
                 NumberAnimation { target: compact; property: "pop"; to: 0.94; duration: 160; easing.type: Easing.InOutSine }
                 NumberAnimation { target: compact; property: "pop"; to: 1.03; duration: 150; easing.type: Easing.InOutSine }
                 NumberAnimation { target: compact; property: "pop"; to: 1; duration: 140; easing.type: Easing.OutSine }
@@ -2048,8 +2132,8 @@ PlasmoidItem {
         }
         ParallelAnimation {
             id: trackIn
-            NumberAnimation { target: titleText; property: "opacity"; from: 0; to: 1; duration: 420; easing.type: Easing.OutCubic }
-            NumberAnimation { target: titleShift; property: "y"; from: 6; to: 0; duration: 420; easing.type: Easing.OutCubic }
+            NumberAnimation { target: titleText; property: "opacity"; from: 0; to: 1; duration: 420; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] }
+            NumberAnimation { target: titleShift; property: "y"; from: 6; to: 0; duration: 500; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] }
         }
 
         // dónde está la píldora, para que el dock mande allí la ventana del reproductor
@@ -2157,7 +2241,7 @@ PlasmoidItem {
                 opacity: volC.alpha
                 transform: Scale { origin.x: volBox.ox; origin.y: 0; xScale: volC.size; yScale: xScale }
                 property real grow: appear ? 1 : 0
-                Behavior on grow { SequentialAnimation { PauseAnimation { duration: volBox.appear ? 120 : 0 } NumberAnimation { duration: volBox.appear ? 650 : 150; easing.type: Easing.OutCubic } } }
+                Behavior on grow { SequentialAnimation { PauseAnimation { duration: volBox.appear ? 140 : 0 } NumberAnimation { duration: volBox.appear ? 650 : 150; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } } }
                 Rectangle {
                     property bool isGlass: true
                     anchors.fill: parent
@@ -2189,14 +2273,14 @@ PlasmoidItem {
                         Rectangle {
                             width: Math.max(0, vArea.tw * vArea.frac); height: parent.height; radius: 3
                             color: Kirigami.Theme.textColor
-                            Behavior on width { enabled: compact.volDrag < 0; NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                            Behavior on width { enabled: compact.volDrag < 0; NumberAnimation { duration: 190; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
                         }
                     }
                     Rectangle {
                         width: 18; height: 18; radius: 9; color: Kirigami.Theme.textColor
                         x: vArea.tx + vArea.tw * vArea.frac - 9; y: 4
                         border.width: 1; border.color: Qt.alpha(Kirigami.Theme.backgroundColor, 0.5)
-                        Behavior on x { enabled: compact.volDrag < 0; NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                        Behavior on x { enabled: compact.volDrag < 0; NumberAnimation { duration: 190; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
                     }
                     // marcas bajo la barra
                     Repeater {
@@ -2209,7 +2293,7 @@ PlasmoidItem {
                             opacity: volBox.appear ? 1 : 0
                             scale: volBox.appear ? 1 : 0.2
                             Behavior on opacity { SequentialAnimation { PauseAnimation { duration: volBox.appear ? 160 + index * 22 : 0 } NumberAnimation { duration: 220 } } }
-                            Behavior on scale { SequentialAnimation { PauseAnimation { duration: volBox.appear ? 160 + index * 22 : 0 } NumberAnimation { duration: 260; easing.type: Easing.OutBack } } }
+                            Behavior on scale { SequentialAnimation { PauseAnimation { duration: volBox.appear ? 160 + index * 22 : 0 } NumberAnimation { duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] } } }
                         }
                     }
                     MouseArea {
@@ -2258,7 +2342,7 @@ PlasmoidItem {
                 opacity: batC.alpha
                 transform: Scale { origin.x: waveBox.ox; origin.y: 0; xScale: batC.size; yScale: xScale }
                 property real shown: 0
-                Behavior on shown { NumberAnimation { duration: 1100; easing.type: Easing.OutCubic } }
+                Behavior on shown { NumberAnimation { duration: 1100; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] } }
                 property real phase: 0
                 NumberAnimation on phase { from: 0; to: Math.PI * 2; duration: 3600; loops: Animation.Infinite; running: batMenu.visible }
                 readonly property real level: root.stBat >= 0 ? Math.min(shown, root.stBat) : 0
@@ -3180,7 +3264,7 @@ PlasmoidItem {
                         color: Qt.alpha(Kirigami.Theme.backgroundColor, stackFrost.ok ? 0.26 : 0.94)
                         border.width: 1
                         border.color: Qt.alpha(Kirigami.Theme.textColor, 0.12)
-                        LiquidRim { radius: parent.radius }
+                        LiquidRimVivo { radius: parent.radius }
                     }
                     
                     Item {
@@ -3772,7 +3856,7 @@ PlasmoidItem {
                     radius: 30
                     visible: opacity > 0.01
                     opacity: wxBox.searching ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] } }
                     gradient: Gradient {
                         GradientStop { position: 0; color: wxBox.sky[0] }
                         GradientStop { position: 1; color: wxBox.sky[1] }
@@ -3925,7 +4009,7 @@ PlasmoidItem {
             id: pill
             // En reposo la píldora es un poco más baja y "respira" al expandirse
             property real hf: compact.mode === "idle" ? 0.9 : 1.0
-            Behavior on hf { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+            Behavior on hf { NumberAnimation { duration: 380; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] } }
 
             anchors.centerIn: parent
             scale: 1 + 0.07 * root.pillPulse
@@ -3968,8 +4052,8 @@ PlasmoidItem {
                 color: root.barMode ? Qt.alpha(compact.fg, 0.10) : "transparent"
                 // El contorno solo aparece cuando hay algo en reproducción (o una notificación)
                 opacity: compact.mode === "idle" ? 0 : 1
-                Behavior on opacity { NumberAnimation { duration: compact.mode === "idle" ? 380 : 120; easing.type: Easing.OutCubic } }
-                LiquidRim { radius: glassPill.radius; k: 1.45; visible: root.barMode }
+                Behavior on opacity { NumberAnimation { duration: compact.mode === "idle" ? 380 : 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] } }
+                LiquidRimVivo { radius: glassPill.radius; k: 1.45; visible: root.barMode }
                 border.width: root.barMode ? 0 : 1
                 border.color: Qt.alpha(compact.fg, 0.2)
             }
@@ -4003,10 +4087,10 @@ PlasmoidItem {
                 Behavior on opacity {
                     SequentialAnimation {
                         PauseAnimation { duration: mediaLayer.shown ? 260 : 0 }
-                        NumberAnimation { duration: mediaLayer.shown ? 320 : 120; easing.type: Easing.OutCubic }
+                        NumberAnimation { duration: mediaLayer.shown ? 320 : 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] }
                     }
                 }
-                Behavior on scale { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: 460; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
 
                 // Portada: se encoge suavemente en pausa
                 Item {
@@ -4040,14 +4124,14 @@ PlasmoidItem {
                         maskEnabled: true
                         maskSource: artMask
                         opacity: artImg.status === Image.Ready ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: 350; easing.type: Easing.OutCubic } }
+                        Behavior on opacity { NumberAnimation { duration: 350; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] } }
                     }
                     Rectangle {
                         anchors.fill: parent
                         radius: width * 0.3
                         color: Qt.rgba(compact.fg.r, compact.fg.g, compact.fg.b, 0.12)
                         opacity: artImg.status === Image.Ready ? 0 : 1
-                        Behavior on opacity { NumberAnimation { duration: 350; easing.type: Easing.OutCubic } }
+                        Behavior on opacity { NumberAnimation { duration: 350; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] } }
                         Kirigami.Icon {
                             anchors.centerIn: parent
                             width: parent.width * 0.6
@@ -4073,7 +4157,7 @@ PlasmoidItem {
                 Item {
                     id: rightBox
                     property real rw: compact.pillHovered ? 78 : 30
-                    Behavior on rw { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+                    Behavior on rw { NumberAnimation { duration: 380; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] } }
                     Layout.preferredWidth: rw
                     Layout.fillHeight: true
                 }
@@ -4109,7 +4193,7 @@ PlasmoidItem {
                     Behavior on opacity {
                         SequentialAnimation {
                             PauseAnimation { duration: compact.pillHovered ? 0 : 160 }
-                            NumberAnimation { duration: compact.pillHovered ? 120 : 200; easing.type: Easing.OutCubic }
+                            NumberAnimation { duration: compact.pillHovered ? 120 : 200; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] }
                         }
                     }
                 }
@@ -4125,7 +4209,7 @@ PlasmoidItem {
                     Behavior on opacity {
                         SequentialAnimation {
                             PauseAnimation { duration: compact.pillHovered ? 140 : 0 }
-                            NumberAnimation { duration: compact.pillHovered ? 220 : 100; easing.type: Easing.OutCubic }
+                            NumberAnimation { duration: compact.pillHovered ? 220 : 100; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] }
                         }
                     }
 
@@ -4134,7 +4218,7 @@ PlasmoidItem {
                         width: 18; height: 18
                         color: compact.fg
                         scale: bk.pressed ? 0.8 : (bk.containsMouse ? 1.12 : 1.0)
-                        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                        Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
                         MouseArea { id: bk; anchors.fill: parent; hoverEnabled: true; onClicked: ctl.run("playerctl previous") }
                     }
                     Kirigami.Icon {
@@ -4142,7 +4226,7 @@ PlasmoidItem {
                         width: 18; height: 18
                         color: compact.fg
                         scale: pp.pressed ? 0.8 : (pp.containsMouse ? 1.12 : 1.0)
-                        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                        Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
                         MouseArea { id: pp; anchors.fill: parent; hoverEnabled: true; onClicked: ctl.run("playerctl play-pause") }
                     }
                     Kirigami.Icon {
@@ -4150,7 +4234,7 @@ PlasmoidItem {
                         width: 18; height: 18
                         color: compact.fg
                         scale: nx.pressed ? 0.8 : (nx.containsMouse ? 1.12 : 1.0)
-                        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                        Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
                         MouseArea { id: nx; anchors.fill: parent; hoverEnabled: true; onClicked: ctl.run("playerctl next") }
                     }
                 }
@@ -4169,10 +4253,10 @@ PlasmoidItem {
                 Behavior on opacity {
                     SequentialAnimation {
                         PauseAnimation { duration: jobLayer.shown ? 260 : 0 }
-                        NumberAnimation { duration: jobLayer.shown ? 320 : 120; easing.type: Easing.OutCubic }
+                        NumberAnimation { duration: jobLayer.shown ? 320 : 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] }
                     }
                 }
-                Behavior on scale { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: 460; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
                 readonly property color tone: !job ? "#0a84ff" : (job.failed ? "#ff453a" : (job.done ? "#30d158" : (job.paused ? "#ff9f0a" : "#0a84ff")))
 
                 RowLayout {
@@ -4202,7 +4286,7 @@ PlasmoidItem {
                                 height: parent.height; radius: 1.5
                                 width: parent.width * (jobLayer.job ? jobLayer.job.frac : 0)
                                 color: jobLayer.tone
-                                Behavior on width { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+                                Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
                             }
                         }
                     }
@@ -4249,10 +4333,10 @@ PlasmoidItem {
                 Behavior on opacity {
                     SequentialAnimation {
                         PauseAnimation { duration: notifLayer.shown ? 260 : 0 }
-                        NumberAnimation { duration: notifLayer.shown ? 320 : 120; easing.type: Easing.OutCubic }
+                        NumberAnimation { duration: notifLayer.shown ? 320 : 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] }
                     }
                 }
-                Behavior on scale { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: 460; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
 
                 Kirigami.Icon {
                     source: root.nIcon
@@ -4457,7 +4541,7 @@ PlasmoidItem {
         readonly property real rad: bh / 2
         readonly property real fw: pct <= 0 ? 0 : 0.5 + (bw - 0.5) * Math.min(100, pct) / 100
         property real fwA: fw
-        Behavior on fwA { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
+        Behavior on fwA { NumberAnimation { duration: 400; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] } }
 
         // ---- Animación al enchufar (unos 4 s), después queda la batería normal en verde
         property real grow: 0      // 0 = tamaño normal, 1 = cápsula estirada
@@ -4473,7 +4557,7 @@ PlasmoidItem {
         SequentialAnimation {
             id: plugAnim
             ParallelAnimation {
-                NumberAnimation { target: tb; property: "grow"; to: 1; duration: 340; easing.type: Easing.OutBack; easing.overshoot: 1.3 }
+                NumberAnimation { target: tb; property: "grow"; to: 1; duration: 340; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] }
                 NumberAnimation { target: tb; property: "fillIn"; from: 0; to: 1; duration: 1000; easing.type: Easing.InOutCubic }
                 SequentialAnimation {
                     PauseAnimation { duration: 1100 }
@@ -4483,12 +4567,12 @@ PlasmoidItem {
                     PauseAnimation { duration: 300 }
                 }
             }
-            NumberAnimation { target: tb; property: "grow"; to: 0; duration: 380; easing.type: Easing.InOutCubic }
+            NumberAnimation { target: tb; property: "grow"; to: 0; duration: 380; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] }
         }
         SequentialAnimation {
             id: unplugAnim
-            NumberAnimation { target: tb; property: "scale"; to: 0.86; duration: 120; easing.type: Easing.OutCubic }
-            NumberAnimation { target: tb; property: "scale"; to: 1; duration: 320; easing.type: Easing.OutBack }
+            NumberAnimation { target: tb; property: "scale"; to: 0.86; duration: 140; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] }
+            NumberAnimation { target: tb; property: "scale"; to: 1; duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] }
         }
 
         width: bw + 23 * grow; height: 18      // al crecer empuja suavemente a los iconos de la izquierda

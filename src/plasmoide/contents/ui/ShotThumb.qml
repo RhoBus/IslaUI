@@ -1,6 +1,7 @@
 // Captura de pantalla al estilo de iOS y macOS Tahoe: clic de obturador, destello, la imagen se despega
 // con un halo, vuela en arco hasta la esquina, la cruza un brillo y queda flotando. Se puede arrastrar a otra app, deslizar a la derecha para quitarla o usar sus botones.
 import QtQuick
+import "turno.js" as Turno
 import QtQuick.Window
 import QtQuick.Effects
 import org.kde.layershell as LayerShell
@@ -16,7 +17,7 @@ Item {
     readonly property int edge: 22
 
     function q(t) { return "'" + String(t).replace(/'/g, "'\\''") + "'" }
-    function run(c) { exec.connectSource(c + " # " + (++n)) }
+    function run(c) { exec.connectSource(c + " # " + Turno.s("shotthumb:19")) }
     function path() { return decodeURIComponent(String(shot).replace("file://", "")) }
     property bool landed: false
     property bool flashed: false             // terminó el destello
@@ -110,6 +111,7 @@ Item {
         LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorBottom | LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorRight
         LayerShell.Window.exclusionZone: -1
         LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
+        Component.onCompleted: if (root_.host && root_.host.pinScreen) root_.host.pinScreen(fly)
 
         Rectangle { id: dim; anchors.fill: parent; color: "black"; opacity: 0 }
         // La tarjeta (esquinas y halo) se dibuja UNA vez fuera de pantalla y se guarda como foto. Durante
@@ -166,23 +168,23 @@ Item {
         SequentialAnimation {
             id: flight
             NumberAnimation { target: flash; property: "opacity"; from: 0; to: 0.85; duration: 40 }
-            NumberAnimation { target: flash; property: "opacity"; to: 0; duration: 130; easing.type: Easing.OutCubic }
+            NumberAnimation { target: flash; property: "opacity"; to: 0; duration: 130; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] }
             ScriptAction { script: { root_.flashed = true; root_.launch() } }
         }
         SequentialAnimation {
             id: lift
             // 1) se despega de la pantalla
             ParallelAnimation {
-                NumberAnimation { target: pic; property: "scale"; from: 1; to: 0.86; duration: 190; easing.type: Easing.OutCubic }
+                NumberAnimation { target: pic; property: "scale"; from: 1; to: 0.86; duration: 230; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] }
                 NumberAnimation { target: dim; property: "opacity"; from: 0; to: 0.28; duration: 190 }
             }
             PauseAnimation { duration: 60 }
             // 2) vuela en arco a la esquina
             ParallelAnimation {
                 NumberAnimation { target: dim; property: "opacity"; to: 0; duration: 330 }
-                NumberAnimation { target: pic; property: "x"; to: fly.width - root_.edge - root_.tw / 2 - pic.width / 2; duration: 430; easing.type: Easing.InOutCubic }
+                NumberAnimation { target: pic; property: "x"; to: fly.width - root_.edge - root_.tw / 2 - pic.width / 2; duration: 430; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] }
                 NumberAnimation { target: pic; property: "y"; to: fly.height - root_.edge - root_.th / 2 - pic.height / 2; duration: 430; easing.type: Easing.InBack; easing.overshoot: 1.1 }
-                NumberAnimation { target: pic; property: "scale"; to: root_.tw / pic.width; duration: 430; easing.type: Easing.InOutCubic }
+                NumberAnimation { target: pic; property: "scale"; to: root_.tw / pic.width; duration: 430; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] }
                 SequentialAnimation {
                     NumberAnimation { target: pic; property: "rotation"; to: 4; duration: 215; easing.type: Easing.OutSine }
                     NumberAnimation { target: pic; property: "rotation"; to: 0; duration: 215; easing.type: Easing.InSine }
@@ -206,6 +208,7 @@ Item {
         LayerShell.Window.anchors: LayerShell.Window.AnchorBottom | LayerShell.Window.AnchorRight
         LayerShell.Window.exclusionZone: -1
         LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
+        Component.onCompleted: if (root_.host && root_.host.pinScreen) root_.host.pinScreen(thumb)
 
         Item {
             id: card
@@ -224,7 +227,7 @@ Item {
                 id: body
                 x: root_.edge; y: root_.edge; width: root_.tw; height: root_.th
                 scale: area.pressed && !area.swiping ? 0.97 : (hover.hovered ? 1.03 : 1)
-                Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
+                Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] } }
                 Rectangle { anchors.fill: parent; radius: 12; color: "#1c1c22" }
                 Image {
                     id: still
@@ -309,7 +312,7 @@ Item {
                 Row {
                     anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom
                     anchors.bottomMargin: hover.hovered ? 8 : -4
-                    Behavior on anchors.bottomMargin { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                    Behavior on anchors.bottomMargin { NumberAnimation { duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
                     opacity: hover.hovered ? 1 : 0
                     visible: opacity > 0.01
                     Behavior on opacity { NumberAnimation { duration: 180 } }
@@ -349,11 +352,11 @@ Item {
             id: pop
             SequentialAnimation {
                 NumberAnimation { target: card; property: "y"; to: 7; duration: 90; easing.type: Easing.OutSine }
-                NumberAnimation { target: card; property: "y"; to: 0; duration: 340; easing.type: Easing.OutBack; easing.overshoot: 2.6 }
+                NumberAnimation { target: card; property: "y"; to: 0; duration: 340; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] }
             }
             PropertyAction { target: card; property: "opacity"; value: 1 }
         }
-        NumberAnimation { id: back; target: card; property: "x"; to: 0; duration: 320; easing.type: Easing.OutBack }
+        NumberAnimation { id: back; target: card; property: "x"; to: 0; duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] }
         SequentialAnimation {
             id: leave
             property bool right: true

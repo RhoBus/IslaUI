@@ -1,6 +1,7 @@
 // Fotos de Isla: barra lateral de cristal, biblioteca de borde a borde, años y meses, álbumes,
 // selección, papelera y visor con tira de miniaturas.
 import QtQuick
+import "turno.js" as Turno
 import QtQuick.Window
 import QtQuick.Shapes
 import QtQuick.Effects
@@ -11,6 +12,7 @@ Window {
     id: g
     property var host: null
     property string scriptDir: ""
+    Component.onCompleted: if (host && host.pinScreen) host.pinScreen(g)
     property var all: []                    // de la más antigua a la más reciente, como en Fotos
     property var trash: []
     property var albums: []
@@ -40,6 +42,8 @@ Window {
     property bool full: false               // video a pantalla completa
     property bool idle: false               // reproduciendo, los controles del video se esconden solos
     property bool wasMaximized: false
+    // a pantalla completa o maximizada no hay esquinas redondas: dejarían ver huecos
+    readonly property bool cuadrada: visibility === Window.Maximized || visibility === Window.FullScreen
     function setFull(on) {
         if (on === full) return
         if (on) { wasMaximized = visibility === Window.Maximized; full = true; idle = false; info = false; showFullScreen(); hideCtl.restart() }
@@ -64,24 +68,16 @@ Window {
 
     function q(t) { return "'" + String(t).replace(/'/g, "'\\''") + "'" }
     function url(p) { return p ? "file://" + String(p).split("/").map(encodeURIComponent).join("/") : "" }
-    function run(c) { exec.connectSource(c + " # " + (++n)) }
+    function run(c) { exec.connectSource(c + " # " + Turno.s("gallery:67")) }
     function py(args) { run("python3 " + q(scriptDir + "/galeria.py") + " " + args) }
     function reload() { py("lista"); py("papelera") }
-    property real reveal: 0
+    property real reveal: 1
     function present() {
-        closing.stop()
-        if (!visible) { first = true; reveal = 0 }
+        // abrir y cerrar los anima KWin, igual que las demás ventanas
+        if (!visible) first = true
         show(); raise(); requestActivate(); keys.forceActiveFocus(); reload()
-        appear.restart()
     }
-    NumberAnimation { id: appear; target: g; property: "reveal"; to: 1; duration: 380; easing.type: Easing.OutBack; easing.overshoot: 0.9 }
-    SequentialAnimation {
-        id: closing
-        NumberAnimation { target: g; property: "reveal"; to: 0; duration: 180; easing.type: Easing.InCubic }
-        ScriptAction { script: g.close() }
-    }
-    // solo lo que cierra el usuario se anima: rechazar el cierre impediría que Plasma se reinicie
-    function dismiss() { appear.stop(); closing.restart() }
+    function dismiss() { close() }
 
     function thumb(x) { return x.v ? url(x.t) : url(x.p) }
     function when(x) { return new Date(x.m * 1000) }
@@ -147,7 +143,11 @@ Window {
             else for (var i = 0; i < cards.length; i++) if (cards[i].first >= index) { cardsView.positionViewAtIndex(i, GridView.Beginning); break }
         })
     }
+    property string listaPuesta: ""
     function parse(text) {
+        // si nada cambió no se rehace la cuadrícula: rehacerla trababa la animación al abrir
+        if (text === listaPuesta && !loading) { if (first) Qt.callLater(g.home); first = false; return }
+        listaPuesta = text
         var list = []
         try { list = JSON.parse(text) } catch (e) { }
         list.reverse()
@@ -231,7 +231,7 @@ Window {
         }
     }
     Connections { target: g.host ? g.host : null; ignoreUnknownSignals: true; function onGalleryDirty() { if (g.visible) g.reload() } }
-    Frost { target: backdrop; running: g.visible; interval: appear.running || closing.running ? 16 : 100 }
+    Frost { target: backdrop; running: g.visible; interval: 33 }
 
     // ---------- piezas ----------
     readonly property var glyphs: ({
@@ -291,7 +291,7 @@ Window {
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
         color: activo ? g.accent : Qt.alpha(tinta, m.containsMouse ? 0.16 : 0)
         scale: m.pressed ? 0.9 : 1
-        Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutBack } }
+        Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] } }
         Behavior on color { ColorAnimation { duration: 140 } }
         Row {
             id: fila; anchors.centerIn: parent; spacing: 6
@@ -319,7 +319,7 @@ Window {
             var lo = view.originY - view.topMargin
             return Math.max(lo, Math.min(y, Math.max(lo, view.originY + view.contentHeight + view.bottomMargin - view.height)))
         }
-        NumberAnimation { id: glide; target: wheel.view; property: "contentY"; duration: 260; easing.type: Easing.OutCubic }
+        NumberAnimation { id: glide; target: wheel.view; property: "contentY"; duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] }
         onWheel: (w) => {
             if (w.modifiers & Qt.ControlModifier) {
                 if (!zoomable) return
@@ -349,10 +349,11 @@ Window {
         anchors.fill: parent
         Rectangle {
             property bool isGlass: true
-            anchors.fill: parent; radius: 26
+            anchors.fill: parent; radius: g.cuadrada ? 0 : 26
             color: Qt.alpha(Kirigami.Theme.backgroundColor, 0.80)
-            border.width: 1; border.color: Qt.alpha(g.ink, 0.12)
-            LiquidRim { radius: parent.radius }
+            // maximizada no lleva filo: en la orilla de la pantalla parecía una franja del fondo
+            border.width: g.cuadrada ? 0 : 1; border.color: Qt.alpha(g.ink, 0.12)
+            LiquidRim { radius: parent.radius; visible: !g.cuadrada }
         }
     }
     Item {
@@ -456,11 +457,11 @@ Window {
                             radius: g.zoomStep > 2 ? 6 : 3
                             color: Qt.alpha(g.ink, 0.08); clip: true
                             scale: tm.pressed ? 0.95 : 1
-                            Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
+                            Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] } }
                             Foto {
                                 anchors.fill: parent; source: g.thumb(tile.modelData)
                                 scale: tm.containsMouse ? 1.05 : 1
-                                Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                                Behavior on scale { NumberAnimation { duration: 310; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
                             }
                             Glifo { visible: tile.modelData.v === true; x: parent.width - 22; y: parent.height - 22; width: 16; height: 16; name: "play"; tinta: "white"; lleno: true }
                             Glifo { visible: tile.modelData.f === true; x: 6; y: parent.height - 22; width: 16; height: 16; name: "heart"; tinta: "white"; lleno: true }
@@ -470,7 +471,7 @@ Window {
                                 x: parent.width - 28; y: 6; width: 22; height: 22; radius: 11
                                 color: tile.on ? g.accent : "#55000000"; border.width: 2; border.color: "white"
                                 scale: tile.on ? 1 : 0.85
-                                Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack; easing.overshoot: 2 } }
+                                Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] } }
                                 Text { anchors.centerIn: parent; visible: tile.on; text: "\u2713"; color: "white"; font.pixelSize: 13; font.weight: Font.Bold }
                             }
                         }
@@ -504,7 +505,7 @@ Window {
                         Item {
                             anchors.fill: parent; anchors.margins: 6
                             scale: cm.pressed ? 0.96 : (cm.containsMouse ? 1.02 : 1)
-                            Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
+                            Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] } }
                             Rectangle {
                                 id: cover
                                 width: parent.width; height: card.album ? width : parent.height
@@ -613,7 +614,7 @@ Window {
                 Rectangle {
                     x: 4 + 82 * ["anos", "meses", "todas"].indexOf(g.mode); y: 4; width: 80; height: 30; radius: 15
                     color: Qt.alpha(g.ink, 0.16)
-                    Behavior on x { NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 1.1 } }
+                    Behavior on x { NumberAnimation { duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
                 }
                 Repeater {
                     model: [["anos", "Años"], ["meses", "Meses"], ["todas", "Todas"]]
@@ -630,7 +631,7 @@ Window {
             Capsula {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: parent.height - (g.pickedCount > 0 ? height + 10 : -10)
-                Behavior on y { NumberAnimation { duration: 320; easing.type: Easing.OutBack } }
+                Behavior on y { NumberAnimation { duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
                 visible: y < parent.height
                 width: acts.width + 12
                 Row {
@@ -651,11 +652,32 @@ Window {
             spacing: 8
             onDerechaChanged: tools.anchors.rightMargin = derecha ? 78 : 8
             Component.onCompleted: tools.anchors.rightMargin = derecha ? 78 : 8
+            // como en las demás apps: el símbolo aparece al pasar el cursor por el grupo
+            HoverHandler { id: semaforo }
             Repeater {
                 model: parent.derecha ? [1, 2, 0] : [0, 1, 2]
                 Rectangle {
                     required property int modelData
                     width: 13; height: 13; radius: 6.5; color: ["#ff5f57", "#febc2e", "#28c840"][modelData]
+                    Canvas {
+                        anchors.fill: parent
+                        visible: semaforo.hovered
+                        onPaint: {
+                            var c = getContext("2d"), m = width / 2, k = parent.modelData
+                            c.reset()
+                            c.strokeStyle = c.fillStyle = "rgba(0,0,0,0.55)"
+                            c.lineWidth = 1.2; c.lineCap = "round"
+                            if (k === 0) {
+                                c.beginPath(); c.moveTo(m - 2.6, m - 2.6); c.lineTo(m + 2.6, m + 2.6)
+                                c.moveTo(m + 2.6, m - 2.6); c.lineTo(m - 2.6, m + 2.6); c.stroke()
+                            } else if (k === 1) {
+                                c.beginPath(); c.moveTo(m - 3, m); c.lineTo(m + 3, m); c.stroke()
+                            } else {
+                                c.beginPath(); c.moveTo(m - 3.2, m + 0.2); c.lineTo(m - 3.2, m - 3.2); c.lineTo(m + 0.2, m - 3.2); c.closePath(); c.fill()
+                                c.beginPath(); c.moveTo(m + 3.2, m - 0.2); c.lineTo(m + 3.2, m + 3.2); c.lineTo(m - 0.2, m + 3.2); c.closePath(); c.fill()
+                            }
+                        }
+                    }
                     MouseArea {
                         anchors.fill: parent; anchors.margins: -4
                         onClicked: {
@@ -677,13 +699,13 @@ Window {
             property rect from: Qt.rect(width / 2, height / 2, 10, 10)
             property real p: 1                 // 0 = miniatura, 1 = ventana completa
             readonly property bool video: g.current !== null && g.current.v === true
-            NumberAnimation { id: opening; target: viewer; property: "p"; from: 0; to: 1; duration: 420; easing.type: Easing.OutCubic }
+            NumberAnimation { id: opening; target: viewer; property: "p"; from: 0; to: 1; duration: 420; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] }
             SequentialAnimation {
                 id: returning
                 NumberAnimation { target: viewer; property: "p"; from: 1; to: 0; duration: 340; easing.type: Easing.InOutCubic }
                 ScriptAction { script: { g.at = -1; viewer.p = 1 } }
             }
-            Rectangle { anchors.fill: parent; radius: g.full ? 0 : 26; color: g.full ? "black" : "#0b0b0d"; opacity: viewer.p }
+            Rectangle { anchors.fill: parent; radius: g.cuadrada ? 0 : 26; color: g.full ? "black" : "#0b0b0d"; opacity: viewer.p }
             // Qt repite el aviso en cada fotograma aunque el ratón esté quieto: solo cuenta si se movió
             HoverHandler {
                 property point last
@@ -701,7 +723,7 @@ Window {
                 readonly property real arriba: g.full ? 0 : (g.playing ? 8 : 60)
                 readonly property real abajo: g.full ? 0 : (g.playing ? 8 : 78)
                 property real lado: g.full ? 0 : (g.info ? 268 : 8)
-                Behavior on lado { enabled: !g.full; NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+                Behavior on lado { enabled: !g.full; NumberAnimation { duration: 340; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
                 x: viewer.from.x * (1 - viewer.p) + (g.full ? 0 : 8) * viewer.p
                 y: viewer.from.y * (1 - viewer.p) + arriba * viewer.p
                 width: viewer.from.width + (viewer.width - (g.full ? 0 : 8) - lado - viewer.from.width) * viewer.p
@@ -720,7 +742,7 @@ Window {
                         asynchronous: true
                         autoTransform: true
                         transform: Translate { id: shift }
-                        NumberAnimation { id: slide; target: shift; property: "x"; to: 0; duration: 320; easing.type: Easing.OutCubic }
+                        NumberAnimation { id: slide; target: shift; property: "x"; to: 0; duration: 380; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] }
                     }
                     MouseArea {
                         anchors.fill: parent
@@ -785,7 +807,7 @@ Window {
                         z: -2; anchors.fill: parent; source: under
                         autoPaddingEnabled: false
                         blurEnabled: true; blur: 1; blurMax: 32; saturation: 0.25
-                        maskEnabled: true; maskSource: pill
+                        maskEnabled: true; maskSource: pill; maskThresholdMin: 0.5; maskSpreadAtMin: 1
                     }
                     Behavior on opacity { NumberAnimation { duration: 250 } }
                     anchors.horizontalCenter: parent.horizontalCenter; y: parent.height - height - 10
@@ -878,7 +900,7 @@ Window {
                         required property int index
                         readonly property bool on: g.at === index
                         width: on ? 56 : 34; height: 56
-                        Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                        Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
                         Rectangle {
                             anchors.fill: parent; anchors.topMargin: on ? 0 : 6; anchors.bottomMargin: on ? 0 : 6
                             radius: on ? 8 : 4; color: "#222226"; clip: true
@@ -894,7 +916,7 @@ Window {
                 sobreFoto: true
                 y: 62; width: 250; height: details.height + 32; radius: 20
                 x: g.info ? viewer.width - width - 14 : viewer.width + 10
-                Behavior on x { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+                Behavior on x { NumberAnimation { duration: 340; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
                 visible: x < viewer.width
                 Image { id: probe; visible: false; asynchronous: true; autoTransform: true; source: g.info && g.current && !g.current.v ? g.url(g.current.p) : "" }
                 Column {

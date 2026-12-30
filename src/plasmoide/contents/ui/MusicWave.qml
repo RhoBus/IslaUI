@@ -12,7 +12,7 @@ Item {
     height: 20
 
     property real amp: playing ? 1 : 0  // al pausar se recoge en puntos
-    Behavior on amp { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+    Behavior on amp { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] } }
     property real t: 0
     FrameAnimation {
         running: mw.active && (mw.playing || mw.amp > 0.001)

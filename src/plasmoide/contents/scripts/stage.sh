@@ -12,7 +12,7 @@ if [ "$1" = on ]; then
     efectos loadEffect s islaui_stage >/dev/null
     # la animación normal de minimizar solo se aparta si la nuestra cargó de verdad
     if [ "$(efectos isEffectLoaded s islaui_stage)" = "b true" ]; then
-        for e in squash magiclamp; do
+        for e in squash magiclamp islaui_minimizar; do
             if [ "$(efectos isEffectLoaded s $e)" = "b true" ]; then
                 efectos unloadEffect s $e >/dev/null
                 grep -qx $e "$previos" 2>/dev/null || echo $e >> "$previos"

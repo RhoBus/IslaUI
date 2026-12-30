@@ -36,9 +36,17 @@ Item {
         interval: Modo.ligero && frost.interval >= 80 ? frost.interval * 3 : frost.interval
         repeat: true
         running: frost.running && frost.ok && frost.target !== null
-        onTriggered: frost.update()
-        onRunningChanged: { frost.last = ""; frost.burst = 0 }
+        // si la ventana no ha dibujado nada nuevo, nada se ha movido: no hace falta recorrerla
+        onTriggered: if (frost.sucio || frost.burst > 0 || !frost.target.Window.window) frost.update()
+        onRunningChanged: { frost.last = ""; frost.burst = 0; frost.sucio = true }
     }
+    // repaso lento por si Plasma o KWin retiraron el desenfoque sin que la ventana se redibujara
+    Timer {
+        interval: 1500; repeat: true
+        running: frost.running && frost.ok && frost.target !== null
+        onTriggered: { frost.ticks = 30; frost.update() }
+    }
+    property bool sucio: true        // hubo un fotograma desde el último repaso
     // KWin solo recoge la región nueva cuando la ventana dibuja otro fotograma: se fuerza uno
     function nudge() {
         if (!nudger)
@@ -49,11 +57,13 @@ Item {
         if (!it.visible) return
         var a = alpha * it.opacity
         if (a < 0.35) return
-        var r = it.mapToItem(null, 0, 0, it.width, it.height)
-        if (it.isGlass === true && r.width > 1 && r.height > 1 && it.width > 0)
+        // la posición solo se calcula para las piezas de cristal y las que recortan
+        var glass = it.isGlass === true, clips = it.clip
+        var r = glass || clips ? it.mapToItem(null, 0, 0, it.width, it.height) : null
+        if (glass && r.width > 1 && r.height > 1 && it.width > 0)
             out.push([r.x, r.y, r.width, r.height, Math.min(it.radius * r.width / it.width, r.width / 2, r.height / 2),
                       clip.x, clip.y, clip.width, clip.height].map(Math.round))
-        if (it.clip) {
+        if (clips) {
             var x1 = Math.max(clip.x, r.x), y1 = Math.max(clip.y, r.y)
             clip = Qt.rect(x1, y1, Math.max(0, Math.min(clip.x + clip.width, r.x + r.width) - x1),
                            Math.max(0, Math.min(clip.y + clip.height, r.y + r.height) - y1))
@@ -65,10 +75,11 @@ Item {
     // (Plasma borra ahí el desenfoque), se vuelve a pedir dentro del mismo fotograma
     property bool eager: false
     Connections {
-        target: (frost.eager && frost.target) ? frost.target.Window.window : null
-        function onAfterAnimating() { if (frost.running && frost.ok) frost.update() }
+        target: (frost.running && frost.ok && frost.target) ? frost.target.Window.window : null
+        function onAfterAnimating() { if (frost.eager) frost.update(); else frost.sucio = true }
     }
     function update() {
+        sucio = false
         var out = []
         collect(target, 1, Qt.rect(-10000, -10000, 20000, 20000), out)
         // Plasma borra el desenfoque al cambiar el tamaño de la ventana (p. ej. al pasar de un menú a otro),

@@ -63,6 +63,7 @@ poner)
         fi
         anclar terminal-isla.desktop terminal-en-dock
     else mal=1; fi
+    python3 "$aqui/../plasmoide/contents/scripts/regla-ventanas.py" poner || true
     rm -f "${XDG_CACHE_HOME:-$HOME/.cache}/icon-cache.kcache"
     touch "$data/icons/hicolor" 2>/dev/null
     command -v kbuildsycoca6 >/dev/null && kbuildsycoca6 >/dev/null 2>&1

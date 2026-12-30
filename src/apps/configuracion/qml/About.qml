@@ -54,7 +54,7 @@ Column {
         spacing: 12
         Image {
             width: 56; height: 56; sourceSize: Qt.size(112, 112); source: a.logo
-            NumberAnimation on scale { from: 0.5; to: 1; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 2 }
+            NumberAnimation on scale { from: 0.5; to: 1; duration: 420; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] }
         }
         Column {
             anchors.verticalCenter: parent.verticalCenter
@@ -157,7 +157,7 @@ Column {
                 SequentialAnimation {
                     running: true
                     PauseAnimation { duration: 80 + ficha.index * 60 }
-                    NumberAnimation { target: ficha; property: "entra"; to: 1; duration: 340; easing.type: Easing.OutCubic }
+                    NumberAnimation { target: ficha; property: "entra"; to: 1; duration: 340; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] }
                 }
                 Column {
                     anchors.centerIn: parent

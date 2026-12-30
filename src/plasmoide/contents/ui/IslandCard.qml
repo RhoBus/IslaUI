@@ -1,6 +1,7 @@
 // La píldora convertida en tarjeta: temporizador e IslaDrop (enviar al teléfono).
 // Es el mismo cristal y la misma transformación del reproductor; lo que venga después se añade aquí.
 import QtQuick
+import "turno.js" as Turno
 import QtQuick.Window
 import org.kde.kirigami as Kirigami
 import org.kde.layershell as LayerShell
@@ -31,10 +32,11 @@ Window {
     LayerShell.Window.anchors: LayerShell.Window.AnchorTop
     LayerShell.Window.exclusionZone: -1
     LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
+    Component.onCompleted: if (host && host.pinScreen) host.pinScreen(win)
 
     readonly property color ink: Kirigami.Theme.textColor
     function q(t) { return "'" + String(t).replace(/'/g, "'\\''") + "'" }
-    function run(c) { exec.connectSource(c + " # " + (++n)) }
+    function run(c) { exec.connectSource(c + " # " + Turno.s("islandcard:37")) }
     function toUrl(p) { return "file://" + p.split("/").map(encodeURIComponent).join("/") }
     function pick() {
         picking = true
@@ -88,6 +90,7 @@ Window {
     // clic fuera: el temporizador se cierra con cualquier clic; IslaDrop solo al tocar el escritorio,
     // para poder arrastrar archivos desde una ventana sin que se cierre
     Window {
+        id: outsideWin
         transientParent: null
         visible: win.open && !win.picking && (win.kind === "timer" || win.sentTo === "")
         color: "transparent"
@@ -98,6 +101,7 @@ Window {
         LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorBottom | LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorRight
         LayerShell.Window.exclusionZone: -1
         LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
+        Component.onCompleted: if (win.host && win.host.pinScreen) win.host.pinScreen(outsideWin)
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onPressed: win.close() }
     }
 
@@ -160,9 +164,9 @@ Window {
 
     // el ancho va un poco por delante del alto, como el reproductor de la píldora
     property real mw: open ? 1 : 0
-    Behavior on mw { NumberAnimation { duration: win.open ? 460 : 400; easing.type: Easing.OutBack; easing.overshoot: win.open ? 1.15 : 0.9 } }
+    Behavior on mw { NumberAnimation { duration: win.open ? 460 : 400; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
     property real mh: open ? 1 : 0
-    Behavior on mh { NumberAnimation { duration: win.open ? 580 : 440; easing.type: Easing.OutBack; easing.overshoot: win.open ? 1.35 : 0.7 } }
+    Behavior on mh { NumberAnimation { duration: win.open ? 580 : 440; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
     function clamp(x) { return Math.max(0, Math.min(1, x)) }
     readonly property bool covering: visible && (open || mh > 0.14)
     onCoveringChanged: if (host) { host.islandCovering = covering; if (!covering) host.kickPill() }
@@ -189,9 +193,9 @@ Window {
             color: flip ? "#02000000" : "#01000000"
             FrameAnimation { running: win.visible && veil.visible; onTriggered: veil.flip = !veil.flip }
         }
-        LiquidRim { radius: body.radius; z: 5 }
+        LiquidRimVivo { radius: body.radius; z: 5 }
         HoverHandler { id: hover }
-        Behavior on height { enabled: win.open && win.mh > 0.99; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+        Behavior on height { enabled: win.open && win.mh > 0.99; NumberAnimation { duration: 310; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
 
         Item {
             width: win.cardW; height: win.cardH
@@ -276,13 +280,13 @@ Window {
                             scale: 0
                             SequentialAnimation on scale {
                                 PauseAnimation { duration: 260 + peer.index * 90 }
-                                NumberAnimation { to: 1; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 2 }
+                                NumberAnimation { to: 1; duration: 420; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] }
                             }
                             Rectangle {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 width: 62; height: 62; radius: 31
                                 scale: over.pressed ? 0.9 : (over.containsMouse ? 1.1 : 1)
-                                Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
+                                Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] } }
                                 gradient: Gradient {
                                     GradientStop { position: 0; color: "#5ee7ff" }
                                     GradientStop { position: 1; color: "#2f5bff" }
@@ -314,7 +318,7 @@ Window {
                         color: busy ? "#0a84ff" : (win.state_ === "fail" ? "#ff453a" : "#30d158")
                         Behavior on color { ColorAnimation { duration: 220 } }
                         onBusyChanged: if (!busy) pop.restart()
-                        NumberAnimation { id: pop; target: badge; property: "scale"; from: 0.6; to: 1; duration: 480; easing.type: Easing.OutBack; easing.overshoot: 2.4 }
+                        NumberAnimation { id: pop; target: badge; property: "scale"; from: 0.6; to: 1; duration: 480; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] }
                         Text { anchors.centerIn: parent; text: badge.busy ? "\u2191" : (win.state_ === "fail" ? "\u2715" : "\u2713"); color: "white"; font.pixelSize: 34; font.weight: Font.Bold }
                         SequentialAnimation on opacity {
                             running: badge.busy && dropView.live; loops: Animation.Infinite
@@ -334,7 +338,7 @@ Window {
                     x: 18; y: parent.height - 122; width: parent.width - 36; height: 104; radius: 24
                     color: zone.containsDrag ? "#402f8bff" : Qt.alpha(win.ink, pickMa.containsMouse ? 0.14 : 0.07)
                     scale: zone.containsDrag ? 1.04 : 1
-                    Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+                    Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] } }
                     border.width: 1.5; border.color: zone.containsDrag ? "#64d2ff" : Qt.alpha(win.ink, 0.18)
                     Text {
                         anchors.centerIn: parent; anchors.verticalCenterOffset: -12

@@ -1,5 +1,6 @@
 // Editor de capturas y fotos: lápiz, resaltador, flechas, figuras, texto, pixelar y recortar.
 import QtQuick
+import "turno.js" as Turno
 import QtQuick.Window
 import QtQuick.Shapes
 import org.kde.layershell as LayerShell
@@ -37,12 +38,13 @@ Window {
     LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorBottom | LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorRight
     LayerShell.Window.exclusionZone: -1
     LayerShell.Window.keyboardInteractivity: open ? LayerShell.Window.KeyboardInteractivityExclusive : LayerShell.Window.KeyboardInteractivityNone
+    Component.onCompleted: if (host && host.pinScreen) host.pinScreen(ed)
 
     property real reveal: open ? 1 : 0
-    Behavior on reveal { NumberAnimation { duration: ed.open ? 480 : 260; easing.type: ed.open ? Easing.OutBack : Easing.InCubic; easing.overshoot: 0.7 } }
+    Behavior on reveal { NumberAnimation { duration: ed.open ? 480 : 260; easing.type: Easing.BezierSpline; easing.bezierCurve: ed.open ? [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] : [0.32, 0, 0.67, 0, 1, 1] } }
 
     function q(t) { return "'" + String(t).replace(/'/g, "'\\''") + "'" }
-    function run(c) { exec.connectSource(c + " # " + (++n)) }
+    function run(c) { exec.connectSource(c + " # " + Turno.s("editor:45")) }
     function path() { return decodeURIComponent(String(src).replace("file://", "")) }
     function edit(url) {
         shapes = []; undone = []; draft = null; tool = "pen"; sel = Qt.rect(0, 0, 0, 0); toast = ""
@@ -153,7 +155,7 @@ Window {
         color: activo ? "#0a84ff" : (tm.containsMouse ? "#33ffffff" : "#00ffffff")
         Behavior on color { ColorAnimation { duration: 150 } }
         scale: tm.pressed ? 0.86 : (tm.containsMouse ? 1.08 : 1)
-        Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+        Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] } }
         Text { id: et; visible: parent.icono === ""; anchors.centerIn: parent; text: parent.texto; color: "white"; font.pixelSize: 13; font.weight: Font.DemiBold }
         Canvas {
             visible: parent.icono !== ""
@@ -343,7 +345,7 @@ Window {
                     Rectangle {
                         anchors.centerIn: parent
                         width: Qt.colorEqual(ed.ink, parent.modelData) ? 24 : 18; height: width; radius: width / 2
-                        Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+                        Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
                         color: parent.modelData
                         border.width: Qt.colorEqual(ed.ink, parent.modelData) ? 3 : 1; border.color: "#ccffffff"
                     }

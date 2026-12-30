@@ -159,9 +159,9 @@ Item {
     // ---- animaciones de entrada / salida ----
     ParallelAnimation {
         running: true
-        NumberAnimation { target: dim; property: "opacity"; to: 1; duration: 350; easing.type: Easing.OutCubic }
-        NumberAnimation { target: content; property: "opacity"; to: 1; duration: 380; easing.type: Easing.OutCubic }
-        NumberAnimation { target: content; property: "scale"; to: 1; duration: 520; easing.type: Easing.OutCubic }
+        NumberAnimation { target: dim; property: "opacity"; to: 1; duration: 350; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] }
+        NumberAnimation { target: content; property: "opacity"; to: 1; duration: 380; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] }
+        NumberAnimation { target: content; property: "scale"; to: 1; duration: 620; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] }
     }
     SequentialAnimation {
         id: closeAnim
@@ -251,7 +251,7 @@ Item {
             border.color: sp.red ? Qt.rgba(1, 0.23, 0.19, 0.9) : Qt.rgba(1, 1, 1, 0.85)
             Behavior on x {
                 enabled: !drag.active
-                NumberAnimation { duration: 380; easing.type: Easing.OutBack; easing.overshoot: 1.1 }
+                NumberAnimation { duration: 380; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] }
             }
             Glyph {
                 anchors.centerIn: parent

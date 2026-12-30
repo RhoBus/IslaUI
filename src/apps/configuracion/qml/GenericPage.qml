@@ -19,7 +19,7 @@ ColumnLayout {
         radius: 20
         color: Theme.card
         border.color: Theme.line
-        NumberAnimation on opacity { from: 0; to: 1; duration: 280; easing.type: Easing.OutCubic }
+        NumberAnimation on opacity { from: 0; to: 1; duration: 280; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] }
         Column {
             id: hero
             anchors.centerIn: parent
@@ -30,7 +30,7 @@ ColumnLayout {
                 source: "image://icon/" + pg.icon
                 sourceSize: Qt.size(64, 64)
                 width: 64; height: 64; smooth: true; mipmap: true
-                NumberAnimation on scale { from: 0.5; to: 1; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 2 }
+                NumberAnimation on scale { from: 0.5; to: 1; duration: 420; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] }
             }
             Label {
                 width: parent.width

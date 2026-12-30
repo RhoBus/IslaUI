@@ -1,6 +1,7 @@
 // Dock propio con cristal líquido. Son tres ventanas: la que se ve (deja pasar los clics), una zona
 // invisible del tamaño justo del dock que recibe el ratón, y la del menú del clic derecho.
 import QtQuick
+import "turno.js" as Turno
 import QtQuick.Window
 import org.kde.kirigami as Kirigami
 import org.kde.layershell as LayerShell
@@ -10,6 +11,8 @@ import org.kde.plasma.plasma5support as P5Support
 Window {
     id: dock
     property string scriptDir: ""
+    property var targetScreen: null
+    property var pinFn: null
 
     property var prefs: ({})              // Ajustes de IslaUI
     readonly property real base: Math.round(Math.max(36, Math.min(prefs.dockTamano || 52, (Screen.width - 160) / Math.max(1, count) - gap)))
@@ -40,6 +43,7 @@ Window {
     LayerShell.Window.exclusionZone: 0
     LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
     visible: enabledByUser && !editing
+    Component.onCompleted: if (pinFn) pinFn(dock, targetScreen)
 
     // ---- órdenes y estado guardado ----
     function q(t) { return "'" + String(t).replace(/'/g, "'\\''") + "'" }
@@ -47,7 +51,7 @@ Window {
     P5Support.DataSource {
         id: state
         engine: "executable"
-        interval: 4000
+        interval: 8000
         connectedSources: dock.scriptDir === "" ? [] : [dock.script("get")]
         onNewData: (source, data) => {
             var p = (data["stdout"] || "").split("\n")
@@ -65,7 +69,7 @@ Window {
         engine: "executable"
         onNewData: (source, data) => disconnectSource(source)
         property int n: 0
-        function run(c) { connectSource(c + " # " + (++n)) }
+        function run(c) { connectSource(c + " # " + Turno.s("dock:68")) }
     }
 
     TaskManager.ActivityInfo { id: ai }
@@ -188,10 +192,26 @@ Window {
         property bool starting: false
         property string key: ""
         property url art: ""             // dibujo propio en vez del icono del tema
+        // el icono «recibe» la ventana que se minimiza (se infla y vuelve) y se hunde al soltarla
+        property bool minimizada: false
+        property bool listo: false
+        property real salto: 1
+        onMinimizadaChanged: if (listo) (minimizada ? recibir : soltar).restart()
+        SequentialAnimation {
+            id: recibir
+            PauseAnimation { duration: 210 }      // lo que tarda la ventana en llegar
+            NumberAnimation { target: slot; property: "salto"; to: 1.3; duration: 130; easing.type: Easing.OutCubic }
+            NumberAnimation { target: slot; property: "salto"; to: 1; duration: 360; easing.type: Easing.OutBack; easing.overshoot: 2.6 }
+        }
+        SequentialAnimation {
+            id: soltar
+            NumberAnimation { target: slot; property: "salto"; to: 0.8; duration: 100; easing.type: Easing.OutCubic }
+            NumberAnimation { target: slot; property: "salto"; to: 1; duration: 320; easing.type: Easing.OutBack; easing.overshoot: 2 }
+        }
         readonly property real s: dock.lay.s[k] === undefined ? 1 : dock.lay.s[k]
         readonly property bool dragged: dock.dragK === k
         x: dragged ? dock.mx - width / 2 : (dock.lay.x[k] === undefined ? 0 : dock.lay.x[k]) - width / 2
-        Behavior on x { enabled: dock.dragK >= 0 && !slot.dragged; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        Behavior on x { enabled: dock.dragK >= 0 && !slot.dragged; NumberAnimation { duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
         z: dragged ? 5 : 0
         scale: dragged ? 1.15 : 1
         Behavior on scale { NumberAnimation { duration: 140 } }
@@ -200,13 +220,13 @@ Window {
         y: content.height - 8 - 11 - height - lift
         readonly property real lift: dock.liftFor(key)
 onStartingChanged: if (starting) dock.startBounce(key)
-        Component.onCompleted: if (starting) dock.startBounce(key)
+        Component.onCompleted: { if (starting) dock.startBounce(key); Qt.callLater(function () { if (slot) slot.listo = true }) }
         onAttentionChanged: if (attention) dock.startBounce(key)
         Kirigami.Icon {
             // tamaño fijo y escalado: el icono no se vuelve a generar en cada fotograma
             width: Math.round(dock.base * (1 + dock.zoomMax)); height: width
             anchors.centerIn: parent
-            scale: slot.width / width
+            scale: slot.width / width * slot.salto
             smooth: true
             source: slot.source
             visible: String(slot.art) === ""
@@ -216,6 +236,7 @@ onStartingChanged: if (starting) dock.startBounce(key)
             visible: String(slot.art) !== ""
             source: slot.art
             sourceSize: Qt.size(160, 160)
+            scale: slot.salto
             smooth: true; mipmap: true
         }
         Rectangle {   // punto de "está abierta"
@@ -224,7 +245,7 @@ onStartingChanged: if (starting) dock.startBounce(key)
             anchors.horizontalCenter: parent.horizontalCenter
             y: parent.height + 3 + slot.lift
             color: Qt.alpha(Kirigami.Theme.textColor, slot.active ? 0.95 : 0.7)
-            Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
         }
         onSChanged: if (dock.pointed === k) dock.tip = label
         Connections { target: dock; function onPointedChanged() { if (dock.pointed === slot.k) dock.tip = slot.label } }
@@ -236,7 +257,7 @@ onStartingChanged: if (starting) dock.startBounce(key)
         height: dock.height
         y: dock.hidden ? dock.slabH + 30 : 0
         opacity: dock.hidden ? 0 : 1
-        Behavior on y { NumberAnimation { duration: 420; easing.type: dock.hidden ? Easing.InCubic : Easing.OutBack; easing.overshoot: 0.8 } }
+        Behavior on y { NumberAnimation { duration: 420; easing.type: Easing.BezierSpline; easing.bezierCurve: dock.hidden ? [0.32, 0, 0.67, 0, 1, 1] : [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
         Behavior on opacity { NumberAnimation { duration: 260 } }
 
         Rectangle {
@@ -250,7 +271,7 @@ onStartingChanged: if (starting) dock.startBounce(key)
             color: Qt.alpha(Kirigami.Theme.backgroundColor, frost.ok ? (dock.prefs.dockCristal || 0.30) : 0.92)
             border.width: 1
             border.color: Qt.alpha(Kirigami.Theme.textColor, 0.14)
-            LiquidRim { radius: slab.radius }
+            LiquidRimVivo { radius: slab.radius }
         }
 
         Slot {
@@ -272,6 +293,7 @@ onStartingChanged: if (starting) dock.startBounce(key)
                 attention: model.IsDemandingAttention === true
                 starting: model.IsStartup === true
                 key: model.AppId || model.AppName || ""
+                minimizada: model.IsMinimized === true
             }
         }
         Rectangle {   // separador
@@ -485,6 +507,10 @@ onStartingChanged: if (starting) dock.startBounce(key)
         if (!t) return rows
         var m = t.model, url = m.LauncherUrlWithoutIcon
         var pinned = tasks.launcherPosition(url) !== -1
+        // Keep y OneNote se abren en el navegador: desde aquí se vuelve a elegir
+        if (String(url).indexOf("org.islaui.notas") >= 0) rows.push({ id: "notas", label: "Cambiar app de notas…" })
+        // sigue sonando con la ventana cerrada: desde aquí se cierra del todo
+        if (String(url).indexOf("org.islaui.musica") >= 0) rows.push({ id: "musica", label: "Salir de Música" })
         if (m.IsLauncher === true) rows.push({ id: "open", label: "Abrir" })
         else if (m.CanLaunchNewInstance === true) rows.push({ id: "new", label: "Nueva ventana" })
         rows.push(pinned ? { id: "unpin", label: "Quitar del Dock" } : { id: "pin", label: "Mantener en el Dock" })
@@ -503,6 +529,8 @@ onStartingChanged: if (starting) dock.startBounce(key)
         if (!t) return
         var m = t.model, idx = tasks.makeModelIndex(k - 1), url = m.LauncherUrlWithoutIcon
         if (id === "open") activate(k)
+        else if (id === "notas") exec.run("setsid -f sh " + q(scriptDir + "/notas.sh") + " abrir elegir >/dev/null 2>&1")
+        else if (id === "musica") exec.run("busctl --user call org.mpris.MediaPlayer2.islaui_musica /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2 Quit >/dev/null 2>&1")
         else if (id === "new") { startBounce(t.key); tasks.requestNewInstance(idx) }
         else if (id === "pin") tasks.requestAddLauncher(url)
         else if (id === "unpin") tasks.requestRemoveLauncher(url)
@@ -527,6 +555,7 @@ onStartingChanged: if (starting) dock.startBounce(key)
         LayerShell.Window.anchors: LayerShell.Window.AnchorBottom
         LayerShell.Window.exclusionZone: 0
         LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
+        Component.onCompleted: if (dock.pinFn) dock.pinFn(pad, dock.targetScreen)
         Item {
             anchors.fill: parent
             HoverHandler {
@@ -582,6 +611,7 @@ onStartingChanged: if (starting) dock.startBounce(key)
         LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorBottom | LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorRight
         LayerShell.Window.exclusionZone: 0
         LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
+        Component.onCompleted: if (dock.pinFn) dock.pinFn(menu, dock.targetScreen)
         function show(slot) {
             var r = dock.menuFor(slot)
             if (r.length === 0) return

@@ -7,11 +7,13 @@ fi
 trap 'trap "" TERM; kill 0 2>/dev/null' EXIT
 t0=$(date +%s)
 {
-    IFS= read -r -t 30 first
+    # lo primero que llega es cómo está cada reproductor ahora; lo nuevo después de eso es un cambio
+    visto=$'\n'
+    while IFS= read -r -t 1 line; do visto+="$line"$'\n'; done
     while IFS= read -r -t 30 line; do
-        [ "$line" != "$first" ] && break
+        [[ "$visto" != *$'\n'"$line"$'\n'* ]] && break
     done
-} < <(exec timeout 30 playerctl --follow metadata --format '{{status}}@@{{title}}@@{{mpris:artUrl}}' 2>/dev/null)
+} < <(exec timeout 30 playerctl -a --follow metadata --format '{{playerInstance}}@@{{status}}@@{{title}}@@{{mpris:artUrl}}' 2>/dev/null)
 # si playerctl falla al instante, no entrar en un bucle frenético
-[ $(($(date +%s) - t0)) -lt 1 ] && [ "$line" = "$first" ] && sleep 2
+[ $(($(date +%s) - t0)) -lt 1 ] && sleep 2
 echo ok

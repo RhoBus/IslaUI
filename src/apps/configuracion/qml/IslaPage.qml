@@ -27,6 +27,25 @@ ColumnLayout {
     property var pendientes: ({})
     signal entrar()
 
+    // respaldo de ajustes
+    readonly property string respaldos: script.replace("ajustes.py", "respaldo.py")
+    property var copia: ({})          // el más reciente que hay en Descargas
+    property string copiaNota: ""
+    property bool confirmar: false
+    Timer { id: olvidar; interval: 4000; onTriggered: isla.confirmar = false }
+    function buscarCopia() { copia = parse(Backend.run("python3", [respaldos, "buscar"])) || ({}) }
+    function guardarCopia() {
+        var r = parse(Backend.run("python3", [respaldos, "guardar"])) || ({ error: "No se pudo guardar." })
+        copiaNota = r.error || ("Guardado en Descargas: " + r.archivo)
+        buscarCopia()
+    }
+    function restaurarCopia() {
+        if (!confirmar) { confirmar = true; olvidar.restart(); return }
+        confirmar = false
+        var r = parse(Backend.run("python3", [respaldos, "restaurar", copia.ruta], 30000)) || ({ error: "No se pudo restaurar." })
+        copiaNota = r.error || "Listo. La barra se está reiniciando."
+        if (!r.error) { o = parse(Backend.run("python3", [script, "get"])) || o; orden("@prefs") }
+    }
     function parse(salida) {
         var l = salida.split("\n").filter(t => t.charAt(0) === "{")
         if (!l.length) return null
@@ -63,13 +82,14 @@ ColumnLayout {
             isla.orden("@prefs")
         }
     }
-    onTabChanged: entrar()
+    onTabChanged: { confirmar = false; if (tab === 5 && hay) buscarCopia(); entrar() }
     Component.onCompleted: {
         if (!hay) return
         o = parse(Backend.run("python3", [script, "get"])) || ({})
         equipo = parse(Backend.run("python3", [script, "equipo"])) || ({})
         dnd = String(Backend.readConfig("dynamicislandrc", ["General"], "dnd", "false")) === "true"
         pantallas = parse(Backend.run("python3", [script, "monitores"])) || pantallas
+        buscarCopia()
         entrar()
     }
 
@@ -88,7 +108,7 @@ ColumnLayout {
             id: llega
             PropertyAction { target: t; property: "e"; value: 0 }
             PauseAnimation { duration: 30 + t.orden * 70 }
-            NumberAnimation { target: t; property: "e"; to: 1; duration: 340; easing.type: Easing.OutCubic }
+            NumberAnimation { target: t; property: "e"; to: 1; duration: 340; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] }
         }
         Connections { target: isla; function onEntrar() { llega.restart() } }
     }
@@ -121,7 +141,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 6
         Repeater {
-            model: ["Apariencia", "Dock", "Escritorio", "Fotos", "Concentración", "Sistema", "Rendimiento"]
+            model: ["Apariencia", "Dock", "Escritorio", "Fotos", "Concentración", "Sistema", "Rendimiento", "Animaciones"]
             delegate: Rectangle {
                 required property string modelData
                 required property int index
@@ -129,7 +149,7 @@ ColumnLayout {
                 color: isla.tab === index ? Theme.accent : (m.containsMouse ? Theme.ctlHover : Theme.ctl)
                 scale: m.pressed ? 0.93 : 1
                 Behavior on color { ColorAnimation { duration: 180 } }
-                Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
+                Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] } }
                 Label { id: tx; anchors.centerIn: parent; text: modelData; color: isla.tab === index ? Theme.onAccent : Theme.text }
                 MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; onClicked: isla.tab = index }
             }
@@ -166,6 +186,71 @@ ColumnLayout {
         Si { label: "Fondos quietos en la Terminal"; sub: "Se aplica al abrirla de nuevo."; activo: isla.o.fondosQuietos === true; onCambiar: v => isla.put("fondosQuietos", v ? "1" : "0") }
     }
 
+    // ----- Animaciones -----
+    Tarjeta {
+        de: 7; visible: isla.hay && isla.tab === 7
+        TextRow { width: parent.width; first: true; label: "Animaciones de las ventanas"; sub: "Al abrir, cerrar, minimizar y maximizar." }
+        Item {
+            width: parent.width; height: 190
+            Row {
+                anchors.centerIn: parent; spacing: 18
+                Repeater {
+                    model: [["IslaUI premium", "isla", "Con rebote y cristal"], ["Plasma", "plasma", "Las de KDE, discretas"]]
+                    delegate: Column {
+                        id: estilo
+                        required property var modelData
+                        readonly property bool premium: modelData[1] === "isla"
+                        readonly property bool sel: (isla.o.animaciones || "isla") === modelData[1]
+                        spacing: 6
+                        Rectangle {
+                            width: 190; height: 128; radius: 18; color: "transparent"
+                            border.width: 3; border.color: estilo.sel ? Theme.accent : "transparent"
+                            scale: zona.pressed ? 0.95 : zona.containsMouse ? 1.03 : 1
+                            Behavior on border.color { ColorAnimation { duration: 220 } }
+                            Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack } }
+                            // pantalla de muestra: la ventanita se abre y se cierra con ese estilo
+                            Rectangle {
+                                anchors.fill: parent; anchors.margins: 7; radius: 13; clip: true
+                                gradient: Gradient {
+                                    GradientStop { position: 0; color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45) }
+                                    GradientStop { position: 1; color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12) }
+                                }
+                                Rectangle {
+                                    id: mini
+                                    property real baja: 0
+                                    x: 38; y: 24 + baja; width: 100; height: 66; radius: 9
+                                    color: Theme.dark ? "#e62a2a2e" : "#eef2f2f6"
+                                    Row { x: 8; y: 7; spacing: 4; Repeater { model: ["#ff5f57", "#febc2e", "#28c840"]; Rectangle { required property string modelData; width: 7; height: 7; radius: 3.5; color: modelData } } }
+                                    Rectangle { x: 8; y: 24; width: 62; height: 6; radius: 3; color: Theme.line }
+                                    Rectangle { x: 8; y: 36; width: 80; height: 6; radius: 3; color: Theme.line }
+                                    Rectangle { x: 8; y: 48; width: 44; height: 6; radius: 3; color: Theme.line }
+                                }
+                                SequentialAnimation {
+                                    running: isla.tab === 7 && isla.visible; loops: Animation.Infinite
+                                    ParallelAnimation {
+                                        NumberAnimation { target: mini; property: "scale"; from: estilo.premium ? 0.7 : 0.9; to: 1; duration: estilo.premium ? 480 : 200; easing.type: estilo.premium ? Easing.OutBack : Easing.OutCubic; easing.overshoot: 2.2 }
+                                        NumberAnimation { target: mini; property: "opacity"; from: 0; to: 1; duration: estilo.premium ? 380 : 200 }
+                                        PropertyAction { target: mini; property: "baja"; value: 0 }
+                                    }
+                                    PauseAnimation { duration: 1300 }
+                                    ParallelAnimation {
+                                        NumberAnimation { target: mini; property: "scale"; to: estilo.premium ? 0.6 : 0.9; duration: estilo.premium ? 340 : 200; easing.type: estilo.premium ? Easing.InBack : Easing.InCubic }
+                                        NumberAnimation { target: mini; property: "baja"; to: estilo.premium ? 16 : 0; duration: estilo.premium ? 340 : 200; easing.type: Easing.InCubic }
+                                        NumberAnimation { target: mini; property: "opacity"; to: 0; duration: estilo.premium ? 340 : 200; easing.type: estilo.premium ? Easing.InExpo : Easing.Linear }
+                                    }
+                                    PauseAnimation { duration: 450 }
+                                }
+                            }
+                            MouseArea { id: zona; anchors.fill: parent; hoverEnabled: true; onClicked: if (!estilo.sel) isla.put("animaciones", estilo.modelData[1]) }
+                        }
+                        Label { anchors.horizontalCenter: parent.horizontalCenter; text: estilo.modelData[0] + (estilo.sel ? "  ✓" : ""); color: estilo.sel ? Theme.text : Theme.sub; font.weight: estilo.sel ? Font.DemiBold : Font.Normal }
+                        Label { anchors.horizontalCenter: parent.horizontalCenter; text: estilo.modelData[2]; color: Theme.sub; font.pointSize: Qt.application.font.pointSize * 0.85 }
+                    }
+                }
+            }
+        }
+    }
+
     // ----- Apariencia -----
     Tarjeta {
         de: 0; visible: isla.hay && isla.tab === 0
@@ -185,7 +270,7 @@ ColumnLayout {
                             border.width: 3; border.color: modo.sel ? Theme.accent : "transparent"
                             scale: e.pressed ? 0.94 : e.containsMouse ? 1.04 : 1
                             Behavior on border.color { ColorAnimation { duration: 220 } }
-                            Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack } }
+                            Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] } }
                             Row {
                                 x: 6; y: 6
                                 Rectangle { width: 52; height: 68; color: modo.modelData[2]; topLeftRadius: 10; bottomLeftRadius: 10 }
@@ -212,7 +297,7 @@ ColumnLayout {
                     width: 24; height: 24; radius: 12; color: modelData
                     border.width: sel ? 3 : 0; border.color: Theme.text
                     scale: p.containsMouse ? 1.15 : 1
-                    Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
+                    Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] } }
                     MouseArea { id: p; anchors.fill: parent; hoverEnabled: true; onClicked: isla.put("acento", modelData) }
                 }
             }
@@ -308,9 +393,9 @@ ColumnLayout {
                         y: index > 1 ? pantalla.height - height - 14 : 14
                         color: actual > 0 ? Theme.accent : (mm.containsMouse ? Theme.ctlHover : Theme.ctl)
                         scale: mm.pressed ? 0.93 : 1
-                        Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                        Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
                         Behavior on color { ColorAnimation { duration: 180 } }
-                        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
+                        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] } }
                         Label { id: et; anchors.centerIn: parent; text: esq.nombres[esq.actual]; color: esq.actual > 0 ? Theme.onAccent : Theme.text }
                         MouseArea { id: mm; anchors.fill: parent; hoverEnabled: true; onClicked: isla.put(esq.modelData, esq.acciones[(esq.actual + 1) % esq.acciones.length]) }
                     }
@@ -353,4 +438,20 @@ ColumnLayout {
             GButton { text: "Crear reporte"; onClicked: Backend.launch("sh", [isla.script.replace("ajustes.py", "reporte.sh"), "abrir"]) }
         }
     }
+    Tarjeta {
+        de: 5; orden: 1; visible: isla.hay && isla.tab === 5
+        TextRow {
+            width: parent.width; first: true
+            label: "Guardar mis ajustes"
+            sub: "Apariencia, dock, widgets y centro de control, en un archivo en Descargas."
+            GButton { text: "Guardar"; onClicked: isla.guardarCopia() }
+        }
+        TextRow {
+            width: parent.width
+            label: "Restaurar ajustes"
+            sub: isla.copia.archivo ? "Más reciente: " + isla.copia.archivo : "Copia un respaldo a Descargas para usarlo."
+            GButton { visible: !!isla.copia.ruta; text: isla.confirmar ? "¿Seguro?" : "Restaurar"; onClicked: isla.restaurarCopia() }
+        }
+    }
+    Label { visible: isla.copiaNota !== "" && isla.tab === 5; text: isla.copiaNota; color: Theme.sub; Layout.fillWidth: true; wrapMode: Text.WordWrap; leftPadding: 8 }
 }

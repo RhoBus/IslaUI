@@ -1,5 +1,6 @@
 // Columna de IslaStage: las apps guardadas, en miniaturas apiladas e inclinadas. Un clic las pone en escena.
 import QtQuick
+import "turno.js" as Turno
 import QtQuick.Window
 import org.kde.kirigami as Kirigami
 import org.kde.layershell as LayerShell
@@ -9,12 +10,15 @@ import org.kde.plasma.plasma5support as P5Support
 Window {
     id: win
     property string scriptDir: ""
+    property var targetScreen: null
+    property var pinFn: null
+    property bool _screenReady: false
     property var groups: []                 // [{app, icon, wins: [{row, uuid, ratio}]}]
     property var hidden_: []                 // todas las guardadas, quepan o no en la columna
     readonly property int strip: 184
 
     transientParent: null
-    visible: true
+    visible: _screenReady
     color: "transparent"
     flags: Qt.FramelessWindowHint
     // sin ventanas encima se queda a la vista; si una la tapa (maximizada), se esconde
@@ -58,7 +62,8 @@ Window {
             if (!by[app]) { by[app] = { app: app, icon: it.model.decoration, wins: [], onStage: false }; order.push(by[app]) }
             if (it.model.IsMinimized !== true) by[app].onStage = true
             var g = it.model.Geometry, l = it.model.WinIdList
-            if (it.model.IsMinimized !== true && g && g.width > 0 && g.x < Screen.virtualX + strip - 8) over = true
+            if (it.model.IsMinimized !== true && g && g.width > 0 && g.x < Screen.virtualX + strip - 8
+                    && g.x + g.width > Screen.virtualX) over = true     // en otra pantalla no la tapa
             by[app].wins.push({ row: i, uuid: l && l.length ? String(l[0]) : "", ratio: g && g.width > 0 ? g.height / g.width : 0.62 })
         }
         hidden_ = order.filter(function (a) { return !a.onStage })
@@ -90,15 +95,15 @@ Window {
     }
 
     P5Support.DataSource { id: exec; engine: "executable"; onNewData: (source, data) => disconnectSource(source) }
-    function guion(on) { exec.connectSource("sh '" + scriptDir.replace(/'/g, "'\\''") + "/stage.sh' " + on + " # " + Date.now()) }
-    Component.onCompleted: { guion("on"); Qt.callLater(rebuild) }
+    function guion(on) { exec.connectSource("sh '" + scriptDir.replace(/'/g, "'\\''") + "/stage.sh' " + on + " # " + Turno.s("stage:94")) }
+    Component.onCompleted: { if (pinFn) pinFn(win, targetScreen); _screenReady = true; guion("on"); Qt.callLater(rebuild) }
     // al apagarlo, las ventanas guardadas se quedan minimizadas: vuelven desde el dock cuando quieras
     function stop() { guion("off"); visible = false }
     HoverHandler { id: hover }
     ListView {
         id: column
         x: win.shown ? 18 : -win.strip
-        Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+        Behavior on x { NumberAnimation { duration: 360; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
         width: 144
         height: piles.count * 146
         anchors.verticalCenter: parent.verticalCenter
@@ -111,17 +116,17 @@ Window {
                 PauseAnimation { duration: 180 }
                 ParallelAnimation {
                     NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 260 }
-                    NumberAnimation { property: "scale"; from: 0.7; to: 1; duration: 340; easing.type: Easing.OutBack }
+                    NumberAnimation { property: "scale"; from: 0.7; to: 1; duration: 340; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.222, 0.12, 0.422, 0.173, 0.688, 0.227, 0.909, 0.28, 1.006, 0.347, 1.128, 0.413, 1.1, 0.48, 1.07, 0.56, 1.034, 0.64, 1, 0.72, 0.993, 0.813, 0.986, 0.907, 1, 1, 1] }
                 }
             }
         }
         remove: Transition {
             NumberAnimation { property: "opacity"; to: 0; duration: 220 }
-            NumberAnimation { property: "scale"; to: 1.5; duration: 260; easing.type: Easing.OutCubic }
-            NumberAnimation { property: "x"; to: 90; duration: 260; easing.type: Easing.OutCubic }
+            NumberAnimation { property: "scale"; to: 1.5; duration: 310; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] }
+            NumberAnimation { property: "x"; to: 90; duration: 310; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] }
         }
         displaced: Transition {
-            NumberAnimation { property: "y"; duration: 340; easing.type: Easing.OutCubic }
+            NumberAnimation { property: "y"; duration: 410; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] }
             NumberAnimation { properties: "opacity,scale"; to: 1; duration: 200 }
         }
         delegate: Item {
@@ -135,11 +140,20 @@ Window {
                 Item {
                     anchors.fill: parent
                     scale: hit.containsMouse ? 1.08 : 1
-                    Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
 
                 Item {
                     anchors.fill: parent
-                    transform: Rotation { origin.x: 72; origin.y: 62; axis { x: 0; y: 1; z: 0 } angle: hit.containsMouse ? 6 : 24; Behavior on angle { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } } }
+                    transform: Rotation { origin.x: 72; origin.y: 62; axis { x: 0; y: 1; z: 0 } angle: hit.containsMouse ? 6 : 24; Behavior on angle { NumberAnimation { duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] } } }
+                    // se dibuja al doble y con margen antes de inclinarlo: así los bordes no salen en escalera
+                    Item {
+                    id: lienzo
+                    anchors.fill: parent; anchors.margins: -18
+                    layer.enabled: true
+                    layer.smooth: true
+                    layer.textureSize: Qt.size(Math.ceil(width * 2 * Screen.devicePixelRatio), Math.ceil(height * 2 * Screen.devicePixelRatio))
+                    Item {
+                    x: 18; y: 18; width: 144; height: 124
                     Repeater {
                         model: pile.modelData.wins.slice(0, 3).reverse()
                         delegate: Item {
@@ -160,8 +174,15 @@ Window {
                                 anchors.fill: parent
                                 source: "MissionThumb.qml"
                                 onLoaded: item.winId = shot.modelData.uuid
+                                // la ventana entera reducida a miniatura: con mapas intermedios no se rompe el detalle
+                                layer.enabled: true
+                                layer.smooth: true
+                                layer.mipmap: true
+                                layer.textureSize: Qt.size(Math.ceil(width * 3 * Screen.devicePixelRatio), Math.ceil(height * 3 * Screen.devicePixelRatio))
                             }
                         }
+                    }
+                    }
                     }
                 }
                 Kirigami.Icon { width: 40; height: 40; x: 2; anchors.bottom: parent.bottom; source: pile.modelData.icon }

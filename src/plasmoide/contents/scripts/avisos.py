@@ -64,7 +64,7 @@ def main(ya):
     tag = ajustes.latest(o["repo"])
     if not tag:                       # sin internet: se reintenta en la siguiente vuelta
         return
-    hay = ajustes.newer(tag, ajustes.version())
+    hay = ajustes.toca(tag)
     avisar = hay and (ya or m.get("avisada") != tag)
     m.update(revisado=time.time(), tag=tag if hay else "")
     if avisar:

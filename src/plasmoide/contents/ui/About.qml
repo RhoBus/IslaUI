@@ -1,5 +1,6 @@
 // Ventana "Acerca de este equipo", al estilo de macOS: el equipo arriba y sus especificaciones en tarjetas.
 import QtQuick
+import "turno.js" as Turno
 import QtQuick.Window
 import QtQuick.Shapes
 import org.kde.kirigami as Kirigami
@@ -8,7 +9,10 @@ import org.kde.plasma.plasma5support as P5Support
 Window {
     id: win
     property string scriptDir: ""
+    property var targetScreen: null
+    property var pinFn: null
     property var info: ({})
+    Component.onCompleted: if (pinFn) pinFn(win, targetScreen)
     signal moreInfo()
     title: "Acerca de este equipo"
     width: 640
@@ -19,14 +23,12 @@ Window {
 
     function v(k) { return info[k] !== undefined && info[k] !== "" ? info[k] : "—" }
     function open() {
-        src.connectSource("python3 '" + (scriptDir + "/sysinfo.py").replace(/'/g, "'\\''") + "' # " + Date.now())
+        src.connectSource("python3 '" + (scriptDir + "/sysinfo.py").replace(/'/g, "'\\''") + "' # " + Turno.s("about:22"))
         visible = true
         requestActivate()
-        leave.stop()
-        appear.restart()
+        // abrir y cerrar los anima KWin, igual que las demás ventanas
     }
-    function dismiss() { appear.stop(); leave.restart() }
-    onClosing: (close) => { if (visible) { close.accepted = false; dismiss() } }
+    function dismiss() { close() }
     P5Support.DataSource {
         id: src
         engine: "executable"
@@ -62,19 +64,6 @@ Window {
         border.width: 1
         border.color: Qt.alpha(win.ink, 0.12)
         LiquidRim { radius: parent.radius }
-        ParallelAnimation {
-            id: appear
-            NumberAnimation { target: card; property: "scale"; from: 0.92; to: 1; duration: 360; easing.type: Easing.OutBack; easing.overshoot: 1.1 }
-            NumberAnimation { target: card; property: "opacity"; from: 0; to: 1; duration: 220 }
-        }
-        SequentialAnimation {
-            id: leave
-            ParallelAnimation {
-                NumberAnimation { target: card; property: "scale"; to: 0.9; duration: 200; easing.type: Easing.InCubic }
-                NumberAnimation { target: card; property: "opacity"; to: 0; duration: 200; easing.type: Easing.InQuad }
-            }
-            ScriptAction { script: win.visible = false }
-        }
         MouseArea { anchors.fill: parent; onPressed: win.startSystemMove() }
 
         // botón de cerrar, como el semáforo de macOS

@@ -7,9 +7,11 @@ import org.kde.taskmanager as TaskManager
 
 Window {
     id: win
+    property var targetScreen: null
+    property var pinFn: null
     property bool open: false
     property real p: 0                     // 0: cada ventana en su sitio · 1: repartidas
-    Behavior on p { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+    Behavior on p { NumberAnimation { duration: 380; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] } }
 
     transientParent: null
     visible: open || closing.running
@@ -22,6 +24,7 @@ Window {
     LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorBottom | LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorRight
     LayerShell.Window.exclusionZone: -1
     LayerShell.Window.keyboardInteractivity: open ? LayerShell.Window.KeyboardInteractivityExclusive : LayerShell.Window.KeyboardInteractivityNone
+    Component.onCompleted: if (pinFn) pinFn(win, targetScreen)
 
     function toggle() { if (open) close(); else show_() }
     function show_() {
@@ -175,7 +178,7 @@ Window {
                 property bool dragged: false
                 property real dx: 0
                 property real dy: 0
-                Behavior on to { enabled: win.p > 0.99; PropertyAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                Behavior on to { enabled: win.p > 0.99; PropertyAnimation { duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] } }
                 visible: shown
                 x: from.x + (to.x - from.x) * f + dx
                 y: from.y + (to.y - from.y) * f + dy

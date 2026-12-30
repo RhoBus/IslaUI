@@ -117,9 +117,13 @@ instalar)
             kwriteconfig6 --notify --file plasmarc --group OSD --key Enabled false
             sh "$dir/src/plasmoide/contents/scripts/cargador.sh" poner || true
             # Better Blur DX ya no se usa: quien lo tenía pasa al desenfoque de KDE
+            sh "$plasmoide/contents/scripts/ventanas.sh" poner || echo "@@AVISO No se pudo poner la animación de ventanas: sigue la de Plasma"
             bash "$dir/src/tema/betterblur.sh" apagar || true
             rm -f "$data/islaui/betterblur.sh"
             sh "$dir/src/plasmoide/contents/scripts/rescate.sh" poner || echo "@@AVISO No se pudo activar el modo rescate"
+            python3 -B "$plasmoide/contents/scripts/convertir.py" menu poner || echo "@@AVISO No se pudo poner «Convertir» en el clic derecho"
+            sh "$plasmoide/contents/scripts/notas.sh" poner || echo "@@AVISO No se pudo añadir Notas"
+            sh "$plasmoide/contents/scripts/musica.sh" poner || echo "@@AVISO No se pudo añadir Música"
             sh "$dir/src/plasmoide/contents/scripts/spotlight-atajo.sh" poner || echo "@@AVISO No se pudo poner Faro en lugar de KRunner"
             sh "$dir/src/plasmoide/contents/scripts/voz.sh" motor || echo "@@AVISO No se pudo preparar la voz del asistente"
             ;;
@@ -198,9 +202,14 @@ desinstalar)
         rm -f "$cfg/dynamic-island/osd.antes"
     fi
     sh "$dir/src/plasmoide/contents/scripts/cargador.sh" quitar || true
+    sh "$dir/src/plasmoide/contents/scripts/ventanas.sh" quitar || true
     sh "$dir/src/plasmoide/contents/scripts/spotlight-atajo.sh" quitar || true
     sh "$dir/src/plasmoide/contents/scripts/voz.sh" quitar || true
+    python3 -B "$dir/src/plasmoide/contents/scripts/convertir.py" menu quitar || true
+    sh "$dir/src/plasmoide/contents/scripts/notas.sh" quitar || true
+    sh "$dir/src/plasmoide/contents/scripts/musica.sh" quitar || true
     sh "$dir/src/apps/apps.sh" quitar || true
+    python3 -B "$dir/src/plasmoide/contents/scripts/regla-ventanas.py" quitar todo || true
     plasma "desktops().forEach(function(d){ d.widgets('$id').forEach(function(w){ w.remove() }) })" || true
     kpackagetool6 -t Plasma/Applet -r $id || true
     rm -rf "$data/dynamic-island/blur"
