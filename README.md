@@ -1,165 +1,183 @@
-<p align="center"><img src="instalador/islaui.svg" width="140" alt="Logo de IslaUI"></p>
-
+<div align="center">
+ 
+<img src="instalador/islaui.svg" width="130" alt="Logo de IslaUI">
+ 
 # IslaUI
-
-**Tu escritorio Plasma, de cristal líquido.** Creado por **Julian G**.
-
-IslaUI es una interfaz para KDE Plasma 6 con una Dynamic Island, dock propio, centro de control y un tema de cristal para las aplicaciones.
-
-## Versiones
-
-- **Estable:** la última versión publicada. Es la que se ofrece en «Actualizaciones».
-- **Beta:** marcada como *Pre-release* en GitHub. Trae novedades sin probar del todo y puede fallar.
-
-IslaUI se ha probado sobre todo en Fedora KDE. El **bloqueo propio** es experimental y viene sin marcar.
-
-## Instalar
-
-1. **[⬇ Descarga instalador.sh](https://github.com/Yulian7G/IslaUI/releases/latest/download/instalador.sh)**
-2. Abre tu carpeta de Descargas, haz clic derecho en un espacio vacío → **Abrir terminal aquí**.
-3. Escribe `bash instalador.sh`, pulsa Intro y sigue las instrucciones del instalador.
-
-Para actualizar: **Configuración de Isla → Actualizaciones de IslaUI → Descargar e instalar**. Se actualiza ahí mismo, sin abrir el instalador; si la versión trae funciones nuevas, al terminar verás una pantalla de bienvenida que las enseña.
-
-Todo IslaUI viene dentro de ese archivo. Necesita internet para bajar los paquetes que le falten a tu sistema y la voz del asistente.
-
-![El escritorio de IslaUI: barra, widgets y dock](docs/escritorio.jpg)
-
-![Bienvenida del instalador](docs/bienvenida.png)
-
-## Qué trae
-
-| Novedad | Ventaja |
+ 
+### Tu escritorio Plasma, de cristal líquido
+ 
+Una isla dinámica, un dock propio, centro de control y aplicaciones a juego para **KDE Plasma 6**.<br>
+Creado por **Julian G**.
+ 
+![KDE Plasma 6.3+](https://img.shields.io/badge/KDE_Plasma-6.3%2B-1d99f3?style=flat-square)
+![Wayland](https://img.shields.io/badge/sesión-Wayland-5e5ce6?style=flat-square)
+![Licencia GPL](https://img.shields.io/badge/licencia-GPL--2.0--or--later-30d158?style=flat-square)
+ 
+## [⬇ Descargar instalador.sh](https://github.com/Yulian7G/IslaUI/releases/latest/download/instalador.sh)
+ 
+[Instalar](#-instalar-en-3-pasos) · [Qué trae](#-qué-trae) · [Así se ve](#-así-se-ve) · [Requisitos](#-requisitos) · [Desinstalar](#-desinstalar) · [Privacidad](#-privacidad)
+ 
+<img src="docs/escritorio.jpg" alt="El escritorio de IslaUI con barra, widgets y dock">
+ 
+</div>
+ 
+> [!IMPORTANT]
+> **En equipos modestos no vas a tener una buena experiencia.**
+> IslaUI usa cristal, desenfoque y animaciones que exigen a la tarjeta gráfica. Con 4 GB de memoria, procesadores básicos (Celeron, Pentium, Atom) o gráficas antiguas funciona, pero puede haber tirones, sobre todo al mover ventanas y en la app de Música. El perfil **Ligero** ayuda, pero no iguala a un equipo más potente.
+ 
+## 🚀 Instalar en 3 pasos
+ 
+1. **[Descarga `instalador.sh`](https://github.com/Yulian7G/IslaUI/releases/latest/download/instalador.sh)**.
+2. Abre tu carpeta de Descargas, haz clic derecho en un espacio vacío y elige **Abrir terminal aquí**.
+3. Escribe esto, pulsa Intro y sigue las pantallas:
+ 
+   ```bash
+   bash instalador.sh
+   ```
+ 
+Puedes elegir qué partes instalar. Antes de instalar paquetes se te pregunta.
+ 
+**Para actualizar:** Configuración de Isla → Actualizaciones de IslaUI → Descargar e instalar.
+ 
+## ✨ Qué trae
+ 
+### El escritorio
+ 
+| | |
 |---|---|
-| **Dynamic Island** | Música, avisos y copias de archivos en una píldora, sin abrir ventanas |
-| **Centro de control** | Wi‑Fi, Bluetooth, brillo (pantalla y teclado), volumen y batería a un clic |
-| **Dock propio** | Rebote, ampliación, papelera, arrastrar para ordenar y minimizar al icono |
-| **Cristal líquido** | El mismo material con desenfoque en barra, menús y ventanas |
-| **Aplicaciones a juego** | Semáforo a la izquierda, controles redondeados e iconos propios (KDE, GTK y Chrome) |
-| **Configuración de Isla** | Los ajustes reales de Plasma en una ventana de cristal |
-| **Archivos de Isla** | Gestor de archivos con pestañas, vista previa y terminal |
-| **Terminal Isla** | Terminal de cristal con pestañas, colores a elegir, cursor animado y barra de estado |
-| **Identidad propia** | Logo, pantalla de arranque animada y «Acerca de este sistema» con el nombre de tu distro |
-
-![Novedades](docs/novedades.png)
-
-**Faro, el buscador de Isla:** sustituye a KRunner. Pulsa **Alt+Espacio** o teclea en el escritorio para ver tus apps por categorías y buscar, al estilo macOS Tahoe. Necesita la Isla dinámica; al desinstalar vuelve KRunner.
-
-**Asistente (Beta):** pulsa **Meta+Mayús+Espacio**, el botón ✦ de Faro o **Ctrl+Intro** en él. Es solo por texto: escribes y contesta hablando. No abre el micrófono. Abre apps y webs y ajusta volumen, brillo y música. La hora, el clima, el volumen, el brillo, la música y abrir apps funcionan sin IA. Responde en voz alta con las voces neuronales de Edge (la frase de cada respuesta se envía a Microsoft mediante [edge-tts](https://github.com/rany2/edge-tts), no oficial) y con [Piper](https://github.com/OHF-Voice/piper1-gpl) en el equipo si no hay internet. Di «voz de hombre», «voz de mujer», «voz local» o «no hables». La IA solo se usa si la nombras («pregúntale a la IA…», que usa ChatGPT; «pregúntale a Gemini…») o tocas el botón; para eso necesita tu clave de [Gemini](https://aistudio.google.com/apikey) o de la [API de OpenAI](https://platform.openai.com/api-keys) (se paga aparte de ChatGPT Plus). Di o escribe «usa ChatGPT» o «usa Gemini» para cambiar. También tiene icono en el dock.
-
-**Música:** «pon Blinding Lights», «pon música de Zoé» o «pon el álbum Un verano sin ti» reproducen en [Cider](https://cider.sh) a través de su API local (actívala en Ajustes → Conectividad; si pide token, `python3 ~/.local/share/plasma/plasmoids/org.local.dynamicisland/contents/scripts/gemini.py setkey cider`). Sin Cider se abre YouTube Music.
-
-**Bloqueo y apagado:** pantalla de bloqueo y menú de apagado de cristal. Se ponen desde el instalador. No cambian tu configuración; si fallan al cargar, Plasma usa los suyos.
-
-**Ajustes de IslaUI:** en Configuración de Isla, apartado IslaUI. Apariencia de las aplicaciones (oscura, clara en Beta o automática por hora), color de acento, opacidad, tamaño y ampliación del dock, concentración con temporizador y aviso de versiones nuevas desde tu repositorio de GitHub.
-
-**Temporizadores:** escribe `timer 10` (o `temporizador 90 s`, `timer 1 h`) en Faro. La cuenta va en la píldora; tócala para pausar o cancelar.
-
-**IslaDrop:** envía archivos a tu teléfono. Ábrelo desde el Centro de control, desde la app **IslaDrop** o soltando un archivo sobre la píldora. Necesita KDE Connect en el equipo y en el teléfono. Tiene su propio sonido al abrir, al terminar de enviar y cuando el envío falla o se cancela.
-
-**Portapapeles:** el botón junto a la búsqueda de Faro muestra el texto copiado (no imágenes).
-
-**Capturas:** Win + Impr Pant captura la pantalla completa. Como en macOS Tahoe, la imagen se encoge hasta la esquina y queda flotando: arrástrala, deslízala a la derecha para quitarla, o usa Anotar, IslaDrop o Borrar. Se activa el guardado automático de Spectacle; al desactivarlo en Ajustes vuelve como estaba.
-
-**Editor:** toca la miniatura para anotar (lápiz, resaltador, flechas, figuras, texto), pixelar o recortar. Guarda una copia «(editada)» y no toca el original. Copiar al portapapeles necesita `wl-clipboard`.
-
-**Fotos de Isla:** biblioteca por años, meses o todas, favoritas, videos, capturas, álbumes (tus carpetas) y eliminadas con restaurar. Permite seleccionar varias, buscar, ver en presentación, editar y enviar con IslaDrop. Los videos se ven en la misma app (QtMultimedia) y para sus miniaturas usa `ffmpeg`.
-
-**Widgets:** reloj, calendario, clima, batería, música, sistema, fotos y progreso, con varios estilos cada uno. El escritorio empieza vacío. Abre la app **Widgets** (o Ajustes de IslaUI) para añadirlos, moverlos, cambiar su tamaño o quitarlos; mantener pulsado uno también entra a editar. En el de Fotos, «Elegir fotos» permite usar todas, Favoritas, una carpeta o fotos sueltas.
-
-**Esquinas activas:** se eligen en Configuración de Isla → IslaUI → Escritorio. Si KWin ya usa una esquina, quítale ahí su acción en Preferencias del sistema.
-
-**IslaStage:** el interruptor del Centro de control, **Meta+Mayús+E** o Configuración de Isla. La app que usas queda al centro y las demás se guardan en miniaturas a la izquierda; un clic las intercambia.
-
-**Mission Control:** asígnalo a una esquina activa en Configuración de Isla → IslaUI → Escritorio. Las ventanas del escritorio salen en miniatura y en vivo, sin encimarse; arriba cambias, creas o quitas escritorios, y puedes arrastrar una ventana a otro.
-
-## Así se ve
-
+| 🏝️ **Isla dinámica** | Música, avisos, temporizadores y copias de archivos en una píldora |
+| 🎛️ **Centro de control** | Wi‑Fi, Bluetooth, brillo, volumen y batería a un clic |
+| 🚢 **Dock propio** | Rebote, ampliación, papelera y orden al arrastrar |
+| 🔦 **Faro** | El buscador de Isla: pulsa **Alt+Espacio** o empieza a escribir en el escritorio |
+| 🧩 **Widgets** | Reloj, calendario, clima, batería, música, fotos y más |
+| 🪟 **IslaStage y Mission Control** | Ordena tus ventanas y escritorios de un vistazo |
+| 💎 **Cristal líquido** | El mismo material en la barra, los menús y las ventanas |
+ 
+### Las aplicaciones de Isla
+ 
+| | |
+|---|---|
+| 🎵 **Música** *(1.6)* | Portadas, listas, favoritos y vista de CD, con controles en la isla |
+| 📁 **Archivos** | Pestañas, vista previa y terminal |
+| 🖼️ **Fotos** | Álbumes, videos, capturas y editor |
+| ⚙️ **Configuración** | Los ajustes de Plasma y de IslaUI en una ventana de cristal |
+| ⌨️ **Terminal** | Pestañas, colores a elegir y cursor animado |
+| 📝 **Notas** *(1.6)* | Notas propias, o abre Google Keep u OneNote |
+ 
+<details>
+<summary><b>Más funciones y cómo usarlas</b></summary>
+ 
+<br>
+ 
+- **Capturas:** Win + Impr Pant. La imagen queda flotando: arrástrala, anótala, envíala o bórrala. Para copiar desde el editor hace falta `wl-clipboard`.
+- **IslaDrop:** envía archivos a tu teléfono soltándolos sobre la píldora. Necesita KDE Connect en los dos.
+- **Temporizadores:** escribe `timer 10`, `timer 90 s` o `timer 1 h` en Faro.
+- **Portapapeles:** el botón junto a la búsqueda de Faro muestra el texto copiado.
+- **Convertir con clic derecho** *(1.6)*: imágenes a JPG o PNG y videos a MP4.
+- **Respaldo de ajustes** *(1.6)*: Configuración → IslaUI → Sistema.
+- **IslaStage:** Meta+Mayús+E o desde el Centro de control.
+- **Mission Control y esquinas activas:** Configuración → IslaUI → Escritorio. Si KWin ya usa una esquina, quítale ahí su acción en Preferencias del sistema.
+- **Bloqueo y apagado de cristal:** se eligen en el instalador. El bloqueo propio es experimental.
+- **Pantalla de arranque:** unos 5 segundos, un clic la salta. Para verla sin cerrar sesión: `~/.local/share/islaui/arranque/islaui-arranque`
+ 
+</details>
+ 
+<details>
+<summary><b>Asistente (Beta)</b></summary>
+ 
+<br>
+ 
+Pulsa **Meta+Mayús+Espacio**, o **Ctrl+Intro** en Faro. Le escribes y contesta en voz alta; no usa el micrófono.
+ 
+- Sin inteligencia artificial: hora, clima, volumen, brillo, música y abrir aplicaciones.
+- Con inteligencia artificial, solo si la pides («pregúntale a la IA…» o «pregúntale a Gemini…»). Necesita tu propia clave de [Gemini](https://aistudio.google.com/apikey) o de la [API de OpenAI](https://platform.openai.com/api-keys), que se paga aparte de ChatGPT Plus.
+- Voz: di «voz de hombre», «voz de mujer», «voz local» o «no hables».
+- Música: «pon música de Zoé» reproduce en [Cider](https://cider.sh) (activa su API en Ajustes → Conectividad) o abre YouTube Music. Si Cider pide token: `python3 ~/.local/share/plasma/plasmoids/org.local.dynamicisland/contents/scripts/gemini.py setkey cider`
+ 
+</details>
+ 
+## 👀 Así se ve
+ 
 ![La isla con música y el centro de control](docs/isla-y-centro.jpg)
-
-| Configuración de Isla | Terminal Isla |
-|---|---|
+ 
+| Faro | Archivos |
+|:---:|:---:|
+| ![Faro, el buscador de Isla](docs/faro.jpg) | ![Archivos de Isla](docs/archivos.jpg) |
+| **Configuración** | **Terminal** |
 | ![Configuración de Isla](docs/configuracion.jpg) | ![Terminal Isla](docs/terminal.jpg) |
-| **Archivos de Isla** | **Faro, el buscador de Isla** |
-| ![Archivos de Isla](docs/archivos.jpg) | ![Faro, el buscador de Isla](docs/faro.jpg) |
-
-## Requisitos
-
-- **KDE Plasma 6.3 o más nuevo** en sesión Wayland
-- Una distro con `dnf`, `apt`, `pacman` o `zypper`
-- Conexión a internet la primera vez, para instalar paquetes
-- Tu contraseña, para el tema de las aplicaciones
-
-| Distro | Estado |
+ 
+<div align="center">
+<img src="docs/bienvenida.png" width="600" alt="Bienvenida del instalador">
+</div>
+ 
+## 💻 Requisitos
+ 
+- **KDE Plasma 6.3 o más nuevo**, en sesión Wayland.
+- Internet la primera vez y tu contraseña.
+- Recomendado: 8 GB de memoria o más.
+ 
+| Sistema | Estado |
 |---|---|
-| Fedora KDE | Desarrollado y usado aquí (Plasma 6.8, Qt 6.12); probado también en Plasma 6.7 |
-| Kubuntu 25.04+, KDE neon, Debian 13 | Admitida, **sin probar** |
-| Arch y derivadas | Admitida, **sin probar** |
-| openSUSE Tumbleweed | Admitida, **sin probar** |
-| Kinoite, Bazzite, SteamOS y otros sistemas inmutables | No compatible todavía |
-
-Si la pruebas en otra distro, abre un *issue* contando cómo te fue.
-
+| Fedora KDE | ✅ Aquí se desarrolla y se usa |
+| CachyOS | ✅ En uso por usuarios (Plasma 6.8.4) |
+| Garuda Linux | ✅ En uso por usuarios (Plasma 6.8.4) |
+| Kubuntu 25.04+, KDE neon, Debian 13 | 🧪 Admitido, sin probar |
+| Arch y otras derivadas, openSUSE Tumbleweed | 🧪 Admitido, sin probar |
+| Kinoite, Bazzite, SteamOS y otros inmutables | ❌ Todavía no |
+ 
 > [!WARNING]
-> IslaUI se ha usado en **solo dos equipos** (ASUS Zenbook 2880×1800 y Lenovo Ideapad 1366×768). Modifica tu escritorio: haz una copia de lo importante antes de instalar.
-
-## Sobre el instalador
-
-Necesita KDE Plasma 6.3 o más nuevo. Puedes elegir cada parte por separado y antes de instalar paquetes se te pregunta. El registro queda en `~/islaui-instalador.log`.
-
-Para revisar el código sin instalar nada: `bash instalador.sh --extraer IslaUI-src`
-
-![Opciones del instalador](docs/opciones.png)
-
-## Desinstalar
-
-Abre de nuevo el instalador y pulsa **«Desinstalar IslaUI»**. Devuelve tus ajustes de tema y recupera la copia del escritorio hecha antes de colocar la barra (los cambios de paneles y widgets posteriores se pierden). Los paquetes instalados se quedan.
-
-## Actualizaciones de Plasma
-
-El estilo y la barra de ventana se compilan contra tu versión de Qt y KDE. Después de una actualización grande, ejecuta el instalador otra vez.
-
-## Pantalla de arranque
-
-![Pantalla de arranque](docs/arranque.png)
-
-La de Plasma se cierra en un segundo, así que IslaUI pone la suya (unos 5 segundos, un clic la salta). Para verla sin cerrar sesión:
-
-```bash
-~/.local/share/islaui/arranque/islaui-arranque
-```
-
-## Rendimiento
-
-El instalador recomienda un perfil según tu equipo (**Completo**, **Equilibrado** o **Ligero**). Se cambia cuando quieras en **Configuración de Isla → IslaUI → Rendimiento**, también opción por opción.
-
-## Privacidad
-
-El widget del clima usa servicios de terceros:
-
-- **Ubicación automática:** primero GeoClue; si no responde, envía los identificadores (BSSID) y la señal de las **redes Wi‑Fi cercanas** a [beaconDB](https://beacondb.net); como último recurso, usa tu IP con [ipwho.is](https://ipwho.is).
-- **Asistente:** lo básico no sale de tu equipo; las preguntas libres se envían, como texto, a Google o a OpenAI. Con una clave gratuita, Google puede usarlas para mejorar sus productos y personas pueden revisarlas; no le cuentes nada sensible. La clave se guarda en `~/.config/islaui/gemini.key`.
-- **Clima y búsqueda de ciudades:** [Open-Meteo](https://open-meteo.com).
-- **Nombre del lugar:** [Nominatim / OpenStreetMap](https://nominatim.org) o [BigDataCloud](https://www.bigdatacloud.com).
-
-Si eliges una ciudad a mano, deja de detectar tu ubicación. IslaUI no tiene servidores propios ni telemetría. Para avisarte de versiones nuevas consulta GitHub cada 30 minutos y al abrir la página de actualizaciones; se apaga en **Actualizaciones de IslaUI → Avisarme de versiones nuevas**.
-
-## Problemas conocidos
-
-- En Chrome con «Usar GTK», algunos interruptores se ven de un azul apagado.
-- Una aplicación Flatpak que se cierre al abrir se puede corregir con:
+> IslaUI se ha usado en **muy pocos equipos**. Modifica tu escritorio: guarda una copia de lo importante antes de instalar.
+ 
+### Rendimiento
+ 
+El instalador recomienda un perfil: **Completo**, **Equilibrado** o **Ligero**. Cámbialo cuando quieras en **Configuración de Isla → IslaUI → Rendimiento**. La app de Música además se ajusta sola, y puedes elegirlo en su icono de la bandeja.
+ 
+## 🧹 Desinstalar
+ 
+Abre otra vez el instalador y pulsa **«Desinstalar IslaUI»**. Devuelve tu tema y el escritorio que tenías antes de colocar la barra (se pierden los cambios de paneles posteriores). Los paquetes instalados se quedan.
+ 
+## 🔒 Privacidad
+ 
+IslaUI no tiene servidores propios ni telemetría. Algunas funciones usan servicios de terceros:
+ 
+| Función | Qué se envía |
+|---|---|
+| Ubicación automática del clima | Primero GeoClue. Si no responde, las **redes Wi‑Fi cercanas** (identificador y señal) a [beaconDB](https://beacondb.net); como último recurso, tu IP a [ipwho.is](https://ipwho.is) |
+| Clima, ciudades y nombre del lugar | [Open-Meteo](https://open-meteo.com), [Nominatim](https://nominatim.org) o [BigDataCloud](https://www.bigdatacloud.com) |
+| Preguntas a la IA | El texto, a Google u OpenAI. Con clave gratuita, Google puede usarlo para mejorar y personas pueden revisarlo: no le cuentes nada sensible |
+| Voz del asistente | El texto de la respuesta, a Microsoft mediante [edge-tts](https://github.com/rany2/edge-tts) (no oficial). Sin internet usa [Piper](https://github.com/OHF-Voice/piper1-gpl) en tu equipo |
+| Aviso de versiones | Consulta GitHub cada 30 minutos; se apaga en Actualizaciones de IslaUI |
+ 
+Si eliges tu ciudad a mano, deja de detectar la ubicación. Tu clave de Gemini se guarda en `~/.config/islaui/gemini.key`.
+ 
+## ❓ Si algo falla
+ 
+- **Después de una actualización grande de Plasma:** ejecuta el instalador otra vez.
+- **Reportar un problema:** Configuración de Isla → IslaUI → Sistema.
+- **Chrome con «Usar GTK»:** algunos interruptores se ven de un azul apagado.
+- **Una app Flatpak se cierra al abrir:**
   `flatpak override --user --env=QT_QUICK_CONTROLS_STYLE=org.kde.desktop ID_DE_LA_APP`
-
-## Compilar el instalador
-
+- El registro de la instalación queda en `~/islaui-instalador.log`.
+ 
+## 🛠️ Para quien quiera ver el código
+ 
 ```bash
-bash construir.sh   # genera instalador.sh
+bash instalador.sh --extraer IslaUI-src   # sacar el código sin instalar
+bash construir.sh                         # generar instalador.sh
 ```
-
-## Licencia y marcas
-
+ 
+**Versiones:** la *estable* es la que se ofrece en Actualizaciones. Las marcadas como *Pre-release* en GitHub son betas y pueden fallar.
+ 
+## 🤝 Colaboradores
+ 
+- Cesar Morales ([@cesarmoralesb20005-ctrl](https://github.com/cesarmoralesb20005-ctrl)): arreglo para equipos con varios monitores.
+- luis1558: descubrió y analizó los tirones del dock al ampliar los iconos.
+ 
+## 📄 Licencia y marcas
+ 
 [GPL-2.0-or-later](LICENSE). © 2026 Julian G.
-
-Archivos de Isla y Terminal Isla usan [pyte](https://github.com/selectel/pyte) (LGPL-3.0) y [wcwidth](https://github.com/jquast/wcwidth) (MIT); sus licencias están en `src/apps/archivos/vendor/licencias`.
-
+ 
+Archivos y Terminal usan [pyte](https://github.com/selectel/pyte) (LGPL-3.0) y [wcwidth](https://github.com/jquast/wcwidth) (MIT); sus licencias están en `src/apps/archivos/vendor/licencias`.
+ 
 IslaUI es un proyecto independiente, inspirado en el diseño de otros sistemas. No está afiliado ni respaldado por Apple, KDE, Fedora ni Google; sus nombres y marcas pertenecen a sus dueños.
+ 
