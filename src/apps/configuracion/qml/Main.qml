@@ -164,6 +164,9 @@ Window {
                     boundsBehavior: Flickable.StopAtBounds
                     ScrollBar.vertical: ScrollBar {
                         policy: ScrollBar.AsNeeded
+                        visible: size < 1                 // si todo cabe, no hay barra
+                        // metida hacia dentro: la ventana tiene las esquinas redondeadas
+                        topPadding: 4; bottomPadding: win.r; rightPadding: 6
                         contentItem: Rectangle { implicitWidth: 6; radius: 3; color: Theme.sub; opacity: 0.5 }
                     }
                     Loader {

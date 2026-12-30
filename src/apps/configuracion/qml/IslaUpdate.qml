@@ -136,7 +136,7 @@ Column {
     readonly property string subtitulo: estado === "instalando" ? detalle : estado === "buscando" || estado === "descargando" ? "Un momento…"
         : estado === "nueva" ? (destino !== "" ? "IslaUI " + destino + " está disponible" : aviso)
         : estado === "beta" ? "Se encontró IslaUI " + destino + " beta"
-        : estado === "alDia" ? "Tienes la versión más reciente" : estado === "listo" ? aviso
+        : estado === "alDia" ? (o.en_beta ? "Tienes la beta más reciente" : "Tienes la versión más reciente") : estado === "listo" ? aviso
         : estado === "error" ? "Mira el detalle abajo" : o.en_beta ? "Tu versión actual (beta)" : "Tu versión actual"
 
     Item {
@@ -170,6 +170,15 @@ Column {
             texto: u.numero
             scale: u.estado === "buscando" ? 0.94 : 1
             Behavior on scale { NumberAnimation { duration: 600; easing.type: Easing.InOutSine } }
+        }
+        Rectangle {   // la versión instalada es beta: se ve en cualquier momento
+            id: sello
+            visible: !!u.o.en_beta && !u.conDestino
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom; anchors.bottomMargin: 6
+            width: selloTexto.implicitWidth + 30; height: 28; radius: 14
+            color: Qt.alpha("#ff9f0a", 0.2); border.color: Qt.alpha("#ff9f0a", 0.6)
+            Label { id: selloTexto; anchors.centerIn: parent; text: "BETA"; color: Theme.dark ? "#ffb340" : "#8a5300"; font.pixelSize: 13; font.weight: Font.ExtraBold; font.letterSpacing: 1.5 }
         }
         // confeti al actualizar
         Item {
