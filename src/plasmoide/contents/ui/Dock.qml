@@ -18,6 +18,8 @@ Window {
     property bool _sawPlaceholder: false
 
     property var prefs: ({})              // Ajustes de IslaUI
+    readonly property bool fijo: prefs.barrasFijas === true     // siempre a la vista, con su hueco reservado
+    onFijoChanged: { requestUpdate(); pad.requestUpdate() }
     readonly property real base: Math.round(Math.max(36, Math.min(prefs.dockTamano || 52, (Screen.width - 160) / Math.max(1, count) - gap)))
     readonly property real gap: 8
     readonly property real sep: 17            // hueco del separador antes de la papelera
@@ -43,7 +45,7 @@ Window {
     LayerShell.Window.scope: "dock"
     LayerShell.Window.layer: LayerShell.Window.LayerTop
     LayerShell.Window.anchors: LayerShell.Window.AnchorBottom | LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorRight
-    LayerShell.Window.exclusionZone: 0
+    LayerShell.Window.exclusionZone: fijo ? slabH + 8 : 0
     LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
     readonly property bool _wantVisible: enabledByUser && !editing
     visible: false
@@ -152,7 +154,7 @@ Window {
             Math.round(dock.slabH + 8)
         )
     }
-    readonly property bool maximized: maxInfo.item !== null && maxInfo.item.any
+    readonly property bool maximized: !fijo && maxInfo.item !== null && maxInfo.item.any
 
     // ---- mostrar / ocultar ----
     property bool hidden: false
@@ -632,7 +634,7 @@ onStartingChanged: if (starting) dock.startBounce(key)
         LayerShell.Window.scope: "dock"
         LayerShell.Window.layer: LayerShell.Window.LayerTop
         LayerShell.Window.anchors: LayerShell.Window.AnchorBottom
-        LayerShell.Window.exclusionZone: 0
+        LayerShell.Window.exclusionZone: dock.fijo ? -1 : 0
         LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
         Component.onCompleted: if (dock.pinFn) dock.pinFn(pad, dock.targetScreen)
         Item {
@@ -688,7 +690,7 @@ onStartingChanged: if (starting) dock.startBounce(key)
         LayerShell.Window.scope: "dock"
         LayerShell.Window.layer: LayerShell.Window.LayerTop
         LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorBottom | LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorRight
-        LayerShell.Window.exclusionZone: 0
+        LayerShell.Window.exclusionZone: dock.fijo ? -1 : 0
         LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
         Component.onCompleted: if (dock.pinFn) dock.pinFn(menu, dock.targetScreen)
         function show(slot) {

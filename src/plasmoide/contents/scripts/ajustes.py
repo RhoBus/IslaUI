@@ -10,7 +10,7 @@ FILE = cfg + "/islaui/ajustes.json"
 MARCA = data + "/islaui/aviso-version.json"     # la última versión vista (avisos.py)
 BASE = {"dockTamano": 52, "dockZoom": 0.55, "dockCristal": 0.30, "acento": "", "apariencia": "oscuro", "animaciones": "isla",
         "botones": "izquierda", "claroDesde": 7, "claroHasta": 19, "repo": "Yulian7G/IslaUI", "avisos": True, "stage": False, "stageTodas": False,
-        "capturas": True, "sonidos": True, "fotosVideos": True, "dockEsquivar": False, "esq_tl": "nada", "esq_tr": "nada", "esq_bl": "nada", "esq_br": "nada"}
+        "capturas": True, "sonidos": True, "fotosVideos": True, "dockEsquivar": False, "barrasFijas": False, "esq_tl": "nada", "esq_tr": "nada", "esq_bl": "nada", "esq_br": "nada"}
 # ---------- rendimiento ----------
 OPCIONES = ("ahorro", "blurSuave", "animRapidas", "fondosQuietos", "sinBlur")
 PERFILES = {"completo": (), "equilibrado": ("ahorro", "fondosQuietos"), "ligero": OPCIONES}
@@ -425,7 +425,7 @@ def main():
             script = data + "/islaui/bloqueo/bloqueo.sh"
             if value == "0" and os.path.exists(script):
                 run("bash", script, "quitar")
-        elif key in ("stage", "stageTodas", "capturas", "sonidos", "fotosVideos", "avisos", "dockEsquivar") + OPCIONES:
+        elif key in ("stage", "stageTodas", "capturas", "sonidos", "fotosVideos", "avisos", "dockEsquivar", "barrasFijas") + OPCIONES:
             o[key] = value == "1"
             if key == "capturas" and value != "1":
                 run("python3", os.path.join(os.path.dirname(os.path.abspath(__file__)), "capturas.py"), "off")

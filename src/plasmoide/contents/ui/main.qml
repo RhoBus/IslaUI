@@ -2067,6 +2067,7 @@ PlasmoidItem {
     Binding { target: barLoader.item; when: barLoader.item !== null; property: "sinAnimar"; value: root.llegando }
     Binding { target: barLoader.item; when: barLoader.item !== null; property: "mudando"; value: root.mudando }
     Binding { target: barLoader.item; when: barLoader.item !== null; property: "viajando"; value: root.viajando }
+    Binding { target: barLoader.item; when: barLoader.item !== null; property: "fija"; value: root.prefs.barrasFijas === true }
 
     // Dock propio (abajo). Si fallara, la barra sigue funcionando
     Loader {
