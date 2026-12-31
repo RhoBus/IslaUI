@@ -57,6 +57,8 @@ Item {
                     var c = model.created
                     var fresh = c ? (Date.now() - c.getTime()) < 4000 : nroot.host.startupDone
                     if (!fresh) return
+                    // Plasma deja el sonido a quien dibuja la tarjeta
+                    if (!nroot.host.dnd) notifModel.playSoundHint(notifModel.index(row, 0))
                 }
                 var names = model.actionNames || [], labels = model.actionLabels || []
                 var acts = []
