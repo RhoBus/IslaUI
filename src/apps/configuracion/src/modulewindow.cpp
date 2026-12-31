@@ -4,6 +4,7 @@
 #include <KCModuleLoader>
 #include <KWindowEffects>
 
+#include <QApplication>
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusPendingCall>
@@ -83,6 +84,7 @@ ModuleWindow::ModuleWindow(const QString &key, const QString &title, const QStri
     setAttribute(Qt::WA_TranslucentBackground);
     setAttribute(Qt::WA_DeleteOnClose);
     setMouseTracking(true);
+    qApp->installEventFilter(this);   // para soltar la flecha de redimensionar (ver eventFilter)
     setWindowTitle(title);
     setWindowIcon(QIcon(QStringLiteral(":/cristal-icons/%1.svg").arg(icon)));
     setMinimumSize(440, 300);
@@ -366,6 +368,15 @@ void ModuleWindow::mouseMoveEvent(QMouseEvent *e)
         m_hoverLights = hover;
         update(QRect(0, 0, 100, kTitleH));
     }
+}
+
+// al pasar del borde a un control, la ventana deja de recibir el ratón: la flecha no debe quedarse
+bool ModuleWindow::eventFilter(QObject *o, QEvent *e)
+{
+    if (e->type() == QEvent::Enter && o != this && o->isWidgetType()
+        && static_cast<QWidget *>(o)->window() == this && testAttribute(Qt::WA_SetCursor))
+        unsetCursor();
+    return QWidget::eventFilter(o, e);
 }
 
 void ModuleWindow::leaveEvent(QEvent *e)

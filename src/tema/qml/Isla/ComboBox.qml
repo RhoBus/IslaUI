@@ -11,7 +11,8 @@ T.ComboBox {
     opacity: enabled ? 1 : 0.75
     delegate: MenuItem {
         width: ListView.view.width
-        text: c.textRole ? (Array.isArray(c.model) ? modelData[c.textRole] : model[c.textRole]) : modelData
+        // textAt entiende cualquier tipo de modelo (listas de texto, de objetos o de la aplicación)
+        text: { c.count; c.textRole; return c.textAt(index) }
         checkable: true
         checked: c.currentIndex === index
         highlighted: c.highlightedIndex === index

@@ -14,8 +14,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from PyQt6.QtCore import QLockFile, QObject, QRect, QStandardPaths, QTimer, QUrl, pyqtSlot  # noqa: E402
-from PyQt6.QtGui import QGuiApplication, QIcon  # noqa: E402
+from PyQt6.QtCore import Q_ARG, QMetaObject, QEvent, QLockFile, QObject, QRect, QStandardPaths, QTimer, QUrl, pyqtSlot  # noqa: E402
+from PyQt6.QtGui import QContextMenuEvent, QGuiApplication, QIcon  # noqa: E402
 from PyQt6.QtNetwork import QLocalServer, QLocalSocket  # noqa: E402
 from PyQt6.QtQml import QQmlApplicationEngine  # noqa: E402
 
@@ -306,6 +306,18 @@ class Puente(QObject):
         ventana.requestUpdate()      # en Wayland la zona nueva entra con el siguiente dibujo
 
 
+class MenuTexto(QObject):
+    """El menú contextual de Qt es genérico: se intercepta y se abre el de Isla."""
+
+    def eventFilter(self, ventana, ev):
+        if ev.type() != QEvent.Type.ContextMenu:
+            return False
+        pos = ev.pos()
+        QMetaObject.invokeMethod(ventana, "menuEn", Q_ARG("QVariant", pos.x()), Q_ARG("QVariant", pos.y()),
+                                 Q_ARG("QVariant", ev.reason() == QContextMenuEvent.Reason.Keyboard))
+        return True     # el de Qt no llega a salir
+
+
 def main():
     app = QGuiApplication(sys.argv)
     app.setApplicationName("Notas")
@@ -336,6 +348,8 @@ def main():
     if not motor.rootObjects():
         return 1
     ventana = motor.rootObjects()[0]
+    menu = MenuTexto(ventana)
+    ventana.installEventFilter(menu)
 
     def otro():
         s = servidor.nextPendingConnection()

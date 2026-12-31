@@ -10,7 +10,23 @@ Window {
     property Component island
     property var targetScreen: null
     property var pinFn: null
+    property var remapFn: null
+    property bool _remapping: false
+    property bool _sawPlaceholder: false
     readonly property int barH: 44
+    // al cambiar de monitor sube y se va; en el nuevo baja con un rebote
+    property bool mudando: false
+    property bool sinAnimar: false
+    property bool viajando: false
+    property real salto: mudando ? 1 : 0
+    Behavior on salto {
+        enabled: !bar.sinAnimar
+        NumberAnimation {
+            duration: bar.mudando ? 480 : 760
+            easing.type: bar.mudando ? Easing.InOutCubic : Easing.OutBack
+            easing.overshoot: 0.9
+        }
+    }
     // geometría que usa la isla para colocar sus menús y ventanas
     readonly property var geo: ({ x: Screen.virtualX, y: Screen.virtualY, width: Screen.width, height: barH, screenH: Screen.height })
 
@@ -27,10 +43,47 @@ Window {
     LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorRight
     LayerShell.Window.exclusionZone: 0
     LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
+    function syncBarVisible() {
+        var want = !bar._remapping && bar.targetScreen !== null
+        if (shadeWin.visible !== want) shadeWin.visible = want
+        if (bar.visible !== want) bar.visible = want
+        if (stripWin.visible !== want) stripWin.visible = want
+    }
+    function repinBar() {
+        if (!bar.targetScreen || !bar.pinFn) return
+        var need = bar._sawPlaceholder || (bar.remapFn && (bar.remapFn(bar, bar.targetScreen) || bar.remapFn(shadeWin, bar.targetScreen) || bar.remapFn(stripWin, bar.targetScreen)))
+        bar._sawPlaceholder = false
+        if (!need) {
+            bar.pinFn(bar, bar.targetScreen)
+            bar.pinFn(shadeWin, bar.targetScreen)
+            bar.pinFn(stripWin, bar.targetScreen)
+            syncBarVisible()
+            return
+        }
+        bar._remapping = true
+        syncBarVisible()
+        bar.pinFn(bar, bar.targetScreen)
+        bar.pinFn(shadeWin, bar.targetScreen)
+        bar.pinFn(stripWin, bar.targetScreen)
+        remapBackBarT.restart()
+    }
+    Timer { id: remapBackBarT; interval: 60; onTriggered: { bar._remapping = false; bar.syncBarVisible() } }
+    Timer { id: repinBarT; interval: 180; onTriggered: bar.repinBar() }
+    Connections {
+        target: Qt.application
+        function onScreensChanged() {
+            if (!bar.targetScreen) bar._sawPlaceholder = true
+            repinBarT.restart()
+        }
+    }
+    onTargetScreenChanged: {
+        if (!bar.targetScreen) bar._sawPlaceholder = true
+        repinBarT.restart()
+    }
     // primero la sombra, para que quede debajo de los iconos
     Component.onCompleted: {
-        if (pinFn) { pinFn(bar, targetScreen); pinFn(shadeWin, targetScreen) }
-        rest(); shadeWin.visible = true; visible = true
+        if (pinFn && targetScreen) { pinFn(bar, targetScreen); pinFn(shadeWin, targetScreen); pinFn(stripWin, targetScreen) }
+        rest(); syncBarVisible()
     }
     onRaisedChanged: requestUpdate()
 
@@ -52,6 +105,7 @@ Window {
         Rectangle {
             id: shade
             anchors.fill: parent
+            opacity: Math.max(0, Math.min(1, 1 - bar.salto))
             readonly property color tone: holder.item && holder.item.fg.hslLightness < 0.5 ? "#ffffff" : "#000000"
             gradient: Gradient {
                 GradientStop { position: 0.00; color: Qt.alpha(shade.tone, 0.300) }
@@ -69,6 +123,12 @@ Window {
 
     // Si no se puede consultar las ventanas, se comporta como si hubiera una maximizada
     Loader { id: maxInfo; source: "Maximized.qml" }
+    Binding {
+        target: maxInfo.item
+        when: maxInfo.item !== null
+        property: "screenRect"
+        value: Qt.rect(bar.geo.x, bar.geo.y, bar.geo.width, bar.geo.screenH)
+    }
     readonly property bool maximized: maxInfo.status === Loader.Error || (maxInfo.item !== null && maxInfo.item.any)
 
     readonly property bool inUse: stripHover.hovered || barHover.hovered || (holder.item !== null && holder.item.popupOpen === true)
@@ -150,6 +210,7 @@ Window {
             id: content
             width: bar.width
             height: bar.barH
+            transform: Translate { y: -(bar.barH + 24) * bar.salto }
 
             // Fondo de vidrio, solo sobre una ventana
             Rectangle {
@@ -170,6 +231,6 @@ Window {
         id: frost
         target: content
         running: true
-        interval: showAnim.running || hideAnim.running ? 16 : 50
+        interval: showAnim.running || hideAnim.running || (bar.salto !== 0 && bar.salto !== 1) ? 16 : 50
     }
 }

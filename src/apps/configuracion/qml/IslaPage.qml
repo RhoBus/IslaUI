@@ -357,6 +357,7 @@ ColumnLayout {
         Deslizar { id: tam; label: "Tamaño de iconos"; desde: 36; hasta: 64; valor: isla.o.dockTamano || 52; unidad: " px"; onCambiado: v => isla.put("dockTamano", Math.round(v)) }
         Deslizar { id: zoom; label: "Ampliación"; desde: 0; hasta: 1; paso: 0.01; mul: 100; unidad: " %"; valor: isla.o.dockZoom === undefined ? 0.55 : isla.o.dockZoom; onCambiado: v => isla.put("dockZoom", v.toFixed(2)) }
         Deslizar { id: cristal; label: "Opacidad del cristal"; desde: 0.1; hasta: 0.9; paso: 0.01; mul: 100; unidad: " %"; valor: isla.o.dockCristal || 0.3; onCambiado: v => isla.put("dockCristal", v.toFixed(2)) }
+        Si { label: "Esquivar ventanas"; sub: "Se esconde si una ventana lo tapa."; activo: isla.o.dockEsquivar === true; onCambiar: v => isla.put("dockEsquivar", v ? "1" : "0") }
     }
 
     // ----- Escritorio -----
@@ -427,6 +428,13 @@ ColumnLayout {
     Tarjeta {
         de: 5; visible: isla.hay && isla.tab === 5
         Si { first: true; label: "IslaStage"; sub: "Tus ventanas recientes, a un lado."; activo: isla.o.stage === true; onCambiar: v => isla.put("stage", v ? "1" : "0") }
+        TextRow {
+            width: parent.width; label: "Monitores de IslaStage"
+            GSeg {
+                pairs: [["Solo el de IslaUI", "0"], ["Usar todos", "1"]]
+                value: isla.o.stageTodas === true ? "1" : "0"; onPicked: v => isla.put("stageTodas", v)
+            }
+        }
         TextRow {
             width: parent.width; label: "Bloqueo y apagado de IslaUI"
             sub: isla.o.bloqueo === true ? "Instalado" : "No instalado"

@@ -36,11 +36,13 @@ def version(metadata):
     return leer(metadata, {}).get("KPlugin", {}).get("Version", "0")
 
 
-def novedades(carpeta, antes, despues):
+def novedades(carpeta, antes, despues, sale_de_beta=False):
     """Lo nuevo de todas las versiones entre la que tenías y la que acabas de poner."""
     cosas = []
     for v in leer(os.path.join(carpeta, "src", "novedades.json"), []):
-        if numeros(antes) < numeros(v.get("version")) <= numeros(despues):
+        # de la beta a la final el número no cambia: también se presenta lo de esa versión
+        if numeros(antes) < numeros(v.get("version")) <= numeros(despues) or (
+                sale_de_beta and numeros(v.get("version")) == numeros(despues)):
             cosas += v.get("novedades", [])
     return cosas
 
@@ -49,6 +51,7 @@ def main():
     carpeta, partes = sys.argv[1], sys.argv[2:]
     instalado = os.path.join(DATOS, "plasma/plasmoids/org.local.dynamicisland/metadata.json")
     antes = version(instalado)
+    era_beta = bool(leer(instalado, {}).get("X-IslaUI-Beta"))      # antes de que se reemplace
     despues = version(os.path.join(carpeta, "src/plasmoide/metadata.json"))
     estado = {"estado": "instalando", "pid": os.getpid(), "paso": 0, "total": len(partes),
               "texto": "Preparando…", "avisos": [], "version": despues}
@@ -75,10 +78,10 @@ def main():
             continue
         guardar(ESTADO, estado)
     if listo and not error:
-        cosas = novedades(carpeta, antes, despues)
+        beta = bool(leer(os.path.join(carpeta, "src/plasmoide/metadata.json"), {}).get("X-IslaUI-Beta"))
+        cosas = novedades(carpeta, antes, despues, era_beta and not beta)
         if cosas:
-            guardar(PENDIENTES, {"version": despues, "novedades": cosas,
-                                 "beta": bool(leer(os.path.join(carpeta, "src/plasmoide/metadata.json"), {}).get("X-IslaUI-Beta"))})
+            guardar(PENDIENTES, {"version": despues, "novedades": cosas, "beta": beta})
         estado.update(estado="listo", paso=estado["total"], texto="Actualizado", novedades=bool(cosas))
     else:
         estado.update(estado="error", texto=error or "La actualización no terminó. Revisa ~/islaui-instalador.log")

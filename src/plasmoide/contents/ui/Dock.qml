@@ -13,6 +13,9 @@ Window {
     property string scriptDir: ""
     property var targetScreen: null
     property var pinFn: null
+    property var remapFn: null
+    property bool _remapping: false
+    property bool _sawPlaceholder: false
 
     property var prefs: ({})              // Ajustes de IslaUI
     readonly property real base: Math.round(Math.max(36, Math.min(prefs.dockTamano || 52, (Screen.width - 160) / Math.max(1, count) - gap)))
@@ -42,8 +45,49 @@ Window {
     LayerShell.Window.anchors: LayerShell.Window.AnchorBottom | LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorRight
     LayerShell.Window.exclusionZone: 0
     LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
-    visible: enabledByUser && !editing
-    Component.onCompleted: if (pinFn) pinFn(dock, targetScreen)
+    readonly property bool _wantVisible: enabledByUser && !editing
+    visible: false
+    function syncVisible() {
+        var want = _wantVisible && !_remapping && targetScreen !== null
+        if (dock.visible !== want) dock.visible = want
+        if (pad.visible !== want) pad.visible = want
+    }
+    on_WantVisibleChanged: syncVisible()
+    function repinDock() {
+        if (!targetScreen || !pinFn) return
+        var need = _sawPlaceholder || (remapFn && (remapFn(dock, targetScreen) || remapFn(pad, targetScreen) || remapFn(menu, targetScreen)))
+        _sawPlaceholder = false
+        if (!need) {
+            pinFn(dock, targetScreen)
+            pinFn(pad, targetScreen)
+            pinFn(menu, targetScreen)
+            syncVisible()
+            return
+        }
+        _remapping = true
+        syncVisible()
+        pinFn(dock, targetScreen)
+        pinFn(pad, targetScreen)
+        pinFn(menu, targetScreen)
+        remapBackDockT.restart()
+    }
+    Timer { id: remapBackDockT; interval: 60; onTriggered: { dock._remapping = false; dock.syncVisible(); Qt.callLater(dock.publish) } }
+    Timer { id: repinDockT; interval: 180; onTriggered: dock.repinDock() }
+    Connections {
+        target: Qt.application
+        function onScreensChanged() {
+            if (!dock.targetScreen) dock._sawPlaceholder = true
+            repinDockT.restart()
+        }
+    }
+    onTargetScreenChanged: {
+        if (!targetScreen) _sawPlaceholder = true
+        repinDockT.restart()
+    }
+    Component.onCompleted: {
+        if (pinFn && targetScreen) { pinFn(dock, targetScreen); pinFn(pad, targetScreen); pinFn(menu, targetScreen) }
+        syncVisible()
+    }
 
     // ---- órdenes y estado guardado ----
     function q(t) { return "'" + String(t).replace(/'/g, "'\\''") + "'" }
@@ -83,11 +127,39 @@ Window {
         filterByActivity: true
         onLauncherListChanged: if (dock.loaded) exec.run(dock.script("set " + dock.q(launcherList.join(","))))
     }
+    readonly property var _dodgeScr: dock.targetScreen || dock.screen
+    readonly property rect dodgeScreenRect: _dodgeScr && _dodgeScr.geometry !== undefined
+        ? _dodgeScr.geometry
+        : Qt.rect(_dodgeScr ? _dodgeScr.virtualX : Screen.virtualX,
+                  _dodgeScr ? _dodgeScr.virtualY : Screen.virtualY,
+                  _dodgeScr ? _dodgeScr.width : Screen.width,
+                  _dodgeScr ? _dodgeScr.height : Screen.height)
     Loader { id: maxInfo; source: "Maximized.qml" }
+    Binding {
+        target: maxInfo.item
+        when: maxInfo.item !== null
+        property: "screenRect"
+        value: dock.dodgeScreenRect
+    }
+    Binding {
+        target: maxInfo.item
+        when: maxInfo.item !== null
+        property: "dodgeRect"
+        value: dock.prefs.dockEsquivar !== true ? Qt.rect(0, 0, 0, 0) : Qt.rect(
+            Math.round(dock.dodgeScreenRect.x + dock.restX - 10),
+            Math.round(dock.dodgeScreenRect.y + dock.dodgeScreenRect.height - dock.slabH - 8),
+            Math.round(dock.restW + 20),
+            Math.round(dock.slabH + 8)
+        )
+    }
     readonly property bool maximized: maxInfo.item !== null && maxInfo.item.any
 
     // ---- mostrar / ocultar ----
     property bool hidden: false
+    property bool mudando: false          // cambiando de monitor
+    property bool sinAnimar: false
+    property bool viajando: false
+    readonly property bool fuera: hidden || mudando
     // ---- arrastrar para cambiar de lugar ----
     property int dragK: -1                    // hueco del icono que se arrastra (-1 = ninguno)
     function dragTo() {
@@ -255,10 +327,10 @@ onStartingChanged: if (starting) dock.startBounce(key)
         id: content
         width: dock.width
         height: dock.height
-        y: dock.hidden ? dock.slabH + 30 : 0
-        opacity: dock.hidden ? 0 : 1
-        Behavior on y { NumberAnimation { duration: 420; easing.type: Easing.BezierSpline; easing.bezierCurve: dock.hidden ? [0.32, 0, 0.67, 0, 1, 1] : [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
-        Behavior on opacity { NumberAnimation { duration: 260 } }
+        y: dock.fuera ? dock.slabH + 30 : 0
+        opacity: dock.fuera ? 0 : 1
+        Behavior on y { enabled: !dock.sinAnimar; NumberAnimation { duration: !dock.viajando ? 420 : (dock.mudando ? 480 : 760); easing.type: dock.viajando && dock.mudando ? Easing.InOutCubic : Easing.BezierSpline; easing.bezierCurve: dock.fuera ? [0.32, 0, 0.67, 0, 1, 1] : [0.04, 0, 0.08, 0.137, 0.12, 0.274, 0.173, 0.456, 0.227, 0.639, 0.28, 0.759, 0.347, 0.909, 0.413, 0.974, 0.48, 1.002, 0.56, 1.037, 0.64, 1.026, 0.72, 1.019, 0.813, 1.012, 0.907, 1, 1, 1] } }
+        Behavior on opacity { enabled: !dock.sinAnimar; NumberAnimation { duration: dock.viajando ? 440 : 260 } }
 
         Rectangle {
             id: slab
@@ -331,7 +403,7 @@ onStartingChanged: if (starting) dock.startBounce(key)
     }
     Frost { id: frost; target: content; running: dock.visible; interval: dock.inUse || dock.zoom > 0 || moving.running ? 16 : 80 }
     Timer { id: moving; interval: 600 }
-    onHiddenChanged: moving.restart()
+    onFueraChanged: moving.restart()
 
     // ---- papelera: cesto de vidrio esmerilado con estrías; con papeles si tiene algo ----
     function trashSvg(full) {
@@ -482,18 +554,23 @@ onStartingChanged: if (starting) dock.startBounce(key)
     Timer { interval: 1500; repeat: true; running: dock.visible; onTriggered: dock.publish() }
 
     // ---- acciones ----
+    // mientras la app arranca, un segundo clic la lanzaba otra vez y salían dos ventanas
+    property var lanzadas: ({})
     function activate(k, item) {
         if (k === 0) { exec.run("busctl --user call org.kde.krunner /App org.kde.krunner.App toggleDisplay"); return }
         if (k === count - 1) { exec.run("setsid -f dolphin trash:/ >/dev/null 2>&1"); return }
         var t = rep.itemAt(k - 1)
         if (!t) return
         var m = t.model, idx = tasks.makeModelIndex(k - 1)
+        if (m.IsLauncher !== true) delete lanzadas[t.key]
         if (m.IsGroupParent === true) {            // varias ventanas: se van alternando
             var n = tasks.rowCount(idx), cur = -1
             for (var i = 0; i < n; i++)
                 if (tasks.data(tasks.makeModelIndex(k - 1, i), TaskManager.AbstractTasksModel.IsActive) === true) cur = i
             tasks.requestActivate(tasks.makeModelIndex(k - 1, (cur + 1) % Math.max(1, n)))
         } else if (m.IsLauncher === true) {
+            if (Date.now() - (lanzadas[t.key] || 0) < 5000) return
+            lanzadas[t.key] = Date.now()
             startBounce(t.key); tasks.requestActivate(idx)
         } else if (m.IsActive === true && m.IsMinimized !== true) {
             publish(); tasks.requestToggleMinimized(idx)
@@ -512,7 +589,9 @@ onStartingChanged: if (starting) dock.startBounce(key)
         // sigue sonando con la ventana cerrada: desde aquí se cierra del todo
         if (String(url).indexOf("org.islaui.musica") >= 0) rows.push({ id: "musica", label: "Salir de Música" })
         if (m.IsLauncher === true) rows.push({ id: "open", label: "Abrir" })
-        else if (m.CanLaunchNewInstance === true) rows.push({ id: "new", label: "Nueva ventana" })
+        // no se depende de CanLaunchNewInstance: Plasma no lo marca en todas (p. ej. Archivos) y la opción
+        // no salía. Solo se quita en las de IslaUI que son de una sola ventana.
+        else if (!/org\.islaui\.(notas|musica)/.test(String(url))) rows.push({ id: "new", label: "Abrir otra ventana" })
         rows.push(pinned ? { id: "unpin", label: "Quitar del Dock" } : { id: "pin", label: "Mantener en el Dock" })
         if (pinned && k > 1) rows.push({ id: "left", label: "Mover a la izquierda" })
         if (pinned && k < count - 2) rows.push({ id: "right", label: "Mover a la derecha" })
@@ -545,7 +624,7 @@ onStartingChanged: if (starting) dock.startBounce(key)
     Window {
         id: pad
         transientParent: null
-        visible: dock.enabledByUser && !dock.editing
+        visible: false
         color: "transparent"
         flags: Qt.FramelessWindowHint
         width: Math.min(Screen.width, Math.round(dock.restW + 120))
@@ -615,6 +694,7 @@ onStartingChanged: if (starting) dock.startBounce(key)
         function show(slot) {
             var r = dock.menuFor(slot)
             if (r.length === 0) return
+            if (dock.pinFn && dock.targetScreen) dock.pinFn(menu, dock.targetScreen)
             k = slot; cx = dock.lay.x[slot]; rows = r; open = true
         }
         function close() { if (open) { closeT.restart(); open = false } }

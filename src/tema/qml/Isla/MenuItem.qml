@@ -9,7 +9,8 @@ T.MenuItem {
     padding: 6; leftPadding: 10; rightPadding: 14; spacing: 8
     icon.width: 16; icon.height: 16
     opacity: enabled ? 1 : 0.75
-    readonly property color ink: highlighted ? "white" : palette.windowText
+    // el menú es siempre oscuro (Sheet): con el color de texto del sistema había opciones que no se veían
+    readonly property color ink: highlighted ? "white" : "#f2f2f5"
     contentItem: IconLabel {
         leftPadding: c.checkable ? 20 : 0
         rightPadding: c.subMenu ? 18 : 0

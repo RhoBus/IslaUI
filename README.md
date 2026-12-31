@@ -75,7 +75,7 @@ Puedes elegir qué partes instalar. Antes de instalar paquetes se te pregunta.
 - **Portapapeles:** el botón junto a la búsqueda de Faro muestra el texto copiado.
 - **Convertir con clic derecho** *(1.6)*: imágenes a JPG o PNG y videos a MP4.
 - **Respaldo de ajustes** *(1.6)*: Configuración → IslaUI → Sistema.
-- **IslaStage:** Meta+Mayús+E o desde el Centro de control.
+- **IslaStage:** Meta+Mayús+E o desde el Centro de control. Con varios monitores, elige en Configuración → IslaUI → Sistema si usa solo el de IslaUI o todos.
 - **Mission Control y esquinas activas:** Configuración → IslaUI → Escritorio. Si KWin ya usa una esquina, quítale ahí su acción en Preferencias del sistema.
 - **Bloqueo y apagado de cristal:** se eligen en el instalador. El bloqueo propio es experimental.
 - **Pantalla de arranque:** unos 5 segundos, un clic la salta. Para verla sin cerrar sesión: `~/.local/share/islaui/arranque/islaui-arranque`
@@ -170,7 +170,7 @@ bash construir.sh                         # generar instalador.sh
 
 ## 🤝 Colaboradores
 
-- Cesar Morales ([@cesarmoralesb20005-ctrl](https://github.com/cesarmoralesb20005-ctrl)): arreglo para equipos con varios monitores.
+- Cesar Morales ([@cesarmoralesb20005-ctrl](https://github.com/cesarmoralesb20005-ctrl)): varios monitores, pantallas de 1366×768, escaneo Wi-Fi, IslaDrop, iconos del escritorio y pantalla de bloqueo.
 - luis1558: descubrió y analizó los tirones del dock al ampliar los iconos.
 
 ## 📄 Licencia y marcas

@@ -24,8 +24,10 @@ Rectangle {
     }
 
     // si vienes de varias versiones atrás: las más nuevas con su página y el resto en una lista
-    readonly property var destacadas: cosas.length > 8 ? cosas.slice(cosas.length - 7) : cosas
-    readonly property var resto: cosas.length > 8 ? cosas.slice(0, cosas.length - 7) : []
+    // "destacar" (agradecimientos): en la lista va arriba, pero aquí tiene su página casi al final
+    function conPagina(c, i) { return cosas.length <= 8 || !!c.destacar || i >= cosas.length - 7 }
+    readonly property var destacadas: cosas.filter((c, i) => conPagina(c, i) && !c.destacar).concat(cosas.filter(c => !!c.destacar))
+    readonly property var resto: cosas.filter((c, i) => !conPagina(c, i))
     readonly property int paginas: 1 + destacadas.length + (resto.length ? 1 : 0)
     property int pagina: 0
 

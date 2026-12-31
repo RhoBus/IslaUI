@@ -447,6 +447,14 @@ public:
             if (top && top->property("islaGlass").toBool() && !qobject_cast<QGraphicsView *>(w)
                 && !QByteArray(w->metaObject()->className()).contains("Terminal") && area->viewport())
                 area->viewport()->setAutoFillBackground(false);
+            // Dolphin pinta él mismo las filas alternas: sobre el cristal se veían como franjas negras
+            if (top && top->property("islaGlass").toBool()) {
+                QPalette suave = area->palette();
+                QColor velo = suave.color(QPalette::Text);
+                velo.setAlpha(10);
+                suave.setColor(QPalette::AlternateBase, velo);
+                area->setPalette(suave);
+            }
         }
         // Dolphin dibuja sus archivos en un QGraphicsView metido dentro de KItemListContainer
         if (auto *view = qobject_cast<QGraphicsView *>(w)) {
@@ -770,6 +778,22 @@ public:
         const QColor fg = pal.color(QPalette::WindowText), accent = pal.color(QPalette::Highlight);
         const QRectF r = o->rect;
         switch (ce) {
+        // cabecera de columnas: sin barra gris. Sustituye (no suma) con el mismo color de la ventana,
+        // así las filas que pasan por debajo al desplazarse no se transparentan
+        case CE_HeaderSection:
+        case CE_HeaderEmptyArea:
+            if (glassTop(w)) {
+                p->save();
+                p->setCompositionMode(QPainter::CompositionMode_Source);
+                p->fillRect(o->rect, alpha(tinte(), WINDOW_ALPHA));
+                p->setCompositionMode(QPainter::CompositionMode_SourceOver);
+                if (o->state & (State_MouseOver | State_Sunken))
+                    rounded(p, r.adjusted(2, 2, -2, -3), RADIUS, alpha(fg, o->state & State_Sunken ? 34 : 18));
+                p->fillRect(QRect(o->rect.left(), o->rect.bottom(), o->rect.width(), 1), alpha(fg, 24));
+                p->restore();
+                return;
+            }
+            break;
         case CE_ComboBoxLabel:
             // aire a la izquierda: en una cápsula el texto quedaba pegado a la curva
             if (const auto *cb = qstyleoption_cast<const QStyleOptionComboBox *>(o)) {

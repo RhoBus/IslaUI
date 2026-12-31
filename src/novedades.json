@@ -82,8 +82,49 @@
  },
  {
   "version": "1.6",
-  "aviso": "en equipos modestos (4 GB de memoria, procesadores Celeron, Pentium o Atom, o gráficas antiguas) no vas a tener una buena experiencia: puede haber tirones al mover ventanas y en el reproductor de Música.",
   "novedades": [
+   {
+    "color": "#bf5af2",
+    "titulo": "Ecualizador en Música",
+    "texto": "Música tiene un ecualizador de 10 bandas con preajustes. Mientras está apagado, suena como siempre."
+   },
+   {
+    "color": "#30d158",
+    "titulo": "Soporte para Ethernet",
+    "texto": "La red por cable ya aparece en la píldora, el Centro de Control y Configuración."
+   },
+   {
+    "color": "#ff375f",
+    "titulo": "Gracias, Cesar Morales",
+    "texto": "Cesar Morales ayudó con esta versión. Gracias a él, IslaUI va mejor con dos monitores, Configuración ya no se traba al buscar redes Wi-Fi e IslaDrop ya no toma las contraseñas de tu gestor.",
+    "destacar": true
+   },
+   {
+    "color": "#64d2ff",
+    "titulo": "Varios monitores, con animación",
+    "texto": "La isla, el dock y los widgets salen y llegan con una animación al cambiar de pantalla, y las ventanas recuerdan su tamaño sin saltar de monitor. IslaStage puede tener una columna en cada pantalla."
+   },
+   {
+    "color": "#5e5ce6",
+    "titulo": "Un dock más cómodo",
+    "texto": "En el dock, con clic derecho abres otra ventana; el doble clic ya no abre dos y, si quieres, puede esquivar las ventanas que lo tapan (actívalo en Configuración)."
+   },
+   {
+    "color": "#ffd60a",
+    "titulo": "Renombrar en Archivos",
+    "texto": "Al renombrar en Archivos, los nombres largos se ven completos en varias líneas."
+   },
+   {
+    "color": "#8e8e93",
+    "titulo": "Detalles pulidos",
+    "texto": "Listas desplegables legibles, Dolphin sin franjas oscuras, menú propio en Notas y el cursor ya no se queda pegado en los bordes."
+   },
+   {
+    "color": "#30d158",
+    "titulo": "Respaldo de ajustes",
+    "texto": "Guarda y restaura tu configuración desde Configuración, IslaUI, Sistema.",
+    "dibujo": "respaldo"
+   },
    {
     "color": "#fa2d55",
     "titulo": "Música de IslaUI",
@@ -99,7 +140,7 @@
    {
     "color": "#35d6ff",
     "titulo": "Fluidez que se siente",
-    "texto": "IslaUI ahora está más optimizada y mejor que nunca.",
+    "texto": "IslaUI está más optimizada: la barra gasta mucho menos al revisar la red, el volumen y la batería.",
     "dibujo": "rayo"
    },
    {
@@ -111,14 +152,8 @@
    {
     "color": "#ffd60a",
     "titulo": "Notas",
-    "texto": "Elige dónde escribirlas: Notas de Isla, la app propia de IslaUI, Google Keep u OneNote.",
+    "texto": "Elige dónde escribir tus notas: Notas de Isla, la app propia de IslaUI, Google Keep u OneNote.",
     "dibujo": "notas"
-   },
-   {
-    "color": "#30d158",
-    "titulo": "Respaldo de ajustes",
-    "texto": "Guarda y restaura tu configuración desde Configuración, IslaUI, Sistema.",
-    "dibujo": "respaldo"
    },
    {
     "color": "#a855f7",

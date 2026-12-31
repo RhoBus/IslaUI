@@ -10,7 +10,7 @@ T.ToolTip {
     implicitHeight: implicitContentHeight + topPadding + bottomPadding
     margins: 6; padding: 7; horizontalPadding: 11
     closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutsideParent | T.Popup.CloseOnReleaseOutsideParent
-    contentItem: Text { text: c.text; font: c.font; color: c.palette.windowText; wrapMode: Text.Wrap }
+    contentItem: Text { text: c.text; font: c.font; color: "#f2f2f5"; wrapMode: Text.Wrap }
     background: Sheet { implicitWidth: 0; radius: 11 }
     enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 120 } }
     exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: 100 } }

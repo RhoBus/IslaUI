@@ -51,7 +51,7 @@ from PyQt6.QtGui import (
 )
 from PyQt6.QtSvg import QSvgRenderer
 from PyQt6.QtWidgets import (
-    QAbstractItemView, QApplication, QButtonGroup, QCheckBox, QColumnView, QComboBox,
+    QAbstractButton, QAbstractItemView, QApplication, QButtonGroup, QCheckBox, QColumnView, QComboBox,
     QCompleter, QDialog, QDialogButtonBox, QFrame, QGridLayout, QHBoxLayout, QHeaderView,
     QInputDialog, QLabel, QLineEdit, QListView, QListWidget, QListWidgetItem, QMenu,
     QMessageBox, QPlainTextEdit, QProgressBar, QProxyStyle, QPushButton, QScrollArea,
@@ -732,6 +732,8 @@ QLineEdit:focus {{ border: 2px solid {css(QColor(a.red(), a.green(), a.blue(), 1
 QLineEdit#SearchField, QLineEdit#SearchField:focus {{ background: transparent; border: none; padding: 0 2px; }}
 QLineEdit#RenameEdit {{ background: {cont}; border: 2px solid {css(a)}; border-radius: 4px; padding: 0 3px; }}
 QPlainTextEdit {{ background: transparent; color: {txt}; border: none; selection-background-color: {css(a)}; }}
+QPlainTextEdit#RenameEdit {{ background: {cont}; color: {txt}; border: 2px solid {css(a)}; border-radius: 9px; padding: 0;
+    selection-color: white; }}
 QPushButton {{ background: {glass}; color: {txt}; border: 1px solid {gb}; border-radius: 8px; padding: 5px 16px; min-height: 18px; }}
 QPushButton:hover {{ background: {css(blend(self.opaque(self.glass), self.text, .06))}; }}
 QPushButton:pressed {{ background: {css(blend(self.opaque(self.glass), self.text, .14))}; }}
@@ -2533,6 +2535,12 @@ class GlassMenus(QObject):
 
     def eventFilter(self, obj, ev):
         t = ev.type()
+        # la flecha de redimensionar la pone la ventana en el borde; al pasar de ahí a un botón o
+        # a la lista la ventana ya no recibe el ratón y se quedaba pegada encima de todo
+        if t == QEvent.Type.Enter and obj.isWidgetType() and not obj.isWindow():
+            top = obj.window()
+            if isinstance(top, MainWindow) and top.testAttribute(Qt.WidgetAttribute.WA_SetCursor):
+                top.unsetCursor()
         if t == QEvent.Type.Polish and isinstance(obj, QMenu) and not obj.property("_glass"):
             obj.setProperty("_glass", True)
             obj.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
@@ -2863,6 +2871,69 @@ def wrap2(text, font, fm, width):
     return r
 
 
+class RenameEdit(QPlainTextEdit):
+    """Renombrar en la vista de iconos: el nombre entero, en varias líneas, como en Finder."""
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setObjectName("RenameEdit")
+        self.setWordWrapMode(QTextOption.WrapMode.WrapAtWordBoundaryOrAnywhere)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setTabChangesFocus(True)
+        self.document().setDocumentMargin(3)
+        op = self.document().defaultTextOption()
+        op.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+        self.document().setDefaultTextOption(op)
+        self.cell = QRect()
+        self.textChanged.connect(self.grow)
+
+    # los mismos nombres que usa un campo de una línea
+    def text(self):
+        return self.toPlainText().replace("\r", "").replace("\n", " ")
+
+    def setText(self, t):
+        self.setPlainText(t)
+
+    def setSelection(self, start, n):
+        t = self.toPlainText()
+        pos = lambda i: len(t[:i].encode("utf-16-le")) // 2     # Qt cuenta en UTF-16
+        c = self.textCursor()
+        c.setPosition(pos(start))
+        c.setPosition(pos(start + n), c.MoveMode.KeepAnchor)
+        self.setTextCursor(c)
+
+    def showEvent(self, ev):
+        super().showEvent(ev)
+        QTimer.singleShot(0, self._later)
+
+    def _later(self):
+        if not sip.isdeleted(self):
+            self.grow()
+
+    def place(self, cell):
+        self.cell = QRect(cell)
+        self.grow()
+
+    def grow(self):
+        area = self.parentWidget()
+        if area is None or self.cell.isNull():
+            return
+        w = min(max(self.cell.width() + 40, 180), max(60, area.width() - 4))
+        x = max(2, min(self.cell.x() + (self.cell.width() - w) // 2, area.width() - w - 2))
+        self.resize(w, max(self.height(), 24))      # primero el ancho: de él dependen las líneas
+        lines = max(1, int(self.document().size().height()))
+        h = lines * self.fontMetrics().lineSpacing() + 12
+        fits = h <= area.height() - 4
+        h = min(h, max(24, area.height() - 4))
+        y = max(2, min(self.cell.y(), area.height() - h - 2))
+        self.setGeometry(x, y, w, h)
+        if fits:
+            self.verticalScrollBar().setValue(0)
+        else:
+            self.ensureCursorVisible()
+
+
 class RenameMixin:
     pane = None
     center = False
@@ -2904,11 +2975,29 @@ class IconDelegate(RenameMixin, QStyledItemDelegate):
         g = self.view.gridSize()
         return QSize(g.width() - 4, g.height() - 4)
 
+    editing = None       # archivo que se está renombrando: su etiqueta no se pinta debajo
+
+    def createEditor(self, parent, opt, idx):
+        self.editing = QPersistentModelIndex(idx)
+        return RenameEdit(parent)
+
+    def destroyEditor(self, editor, idx):
+        self.editing = None
+        super().destroyEditor(editor, idx)
+        self.view.viewport().update()
+
+    def eventFilter(self, editor, ev):
+        # en un campo de varias líneas Qt deja Intro para saltar de línea: aquí confirma el nombre
+        if ev.type() == QEvent.Type.KeyPress and ev.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            self.commitData.emit(editor)
+            self.closeEditor.emit(editor, QStyledItemDelegate.EndEditHint.NoHint)
+            return True
+        return super().eventFilter(editor, ev)
+
     def updateEditorGeometry(self, editor, opt, idx):
         r = opt.rect
         s = self.view.iconSize().width()
-        h = self.view.fontMetrics().height() + 8
-        editor.setGeometry(r.x() + 2, r.y() + 5 + s + 5, r.width() - 4, h)
+        editor.place(QRect(r.x() + 2, r.y() + 5 + s + 4, r.width() - 4, r.height()))
 
     def paint(self, p, opt, idx):
         v = self.view
@@ -2960,7 +3049,8 @@ class IconDelegate(RenameMixin, QStyledItemDelegate):
         tags = S.tags.colors(path)
         tagw = len(tags) * 7 + 5 if tags else 0
         tw = r.width() - 10 - tagw
-        lines = wrap2(name, font, fm, tw)
+        renaming = self.editing is not None and self.editing == QPersistentModelIndex(idx)
+        lines = [] if renaming else wrap2(name, font, fm, tw)
         y = ir.bottom() + 8
         lh = fm.height()
         for i, line in enumerate(lines):
@@ -6395,6 +6485,8 @@ class MainWindow(QWidget):
         e = Qt.Edge(0)
         if self.native or self.isMaximized() or self.isFullScreen():
             return e
+        if isinstance(self.childAt(pos), (QAbstractButton, TrafficLights)):
+            return e       # sobre un botón manda el botón, aunque esté junto a la esquina
         m = self.margin() + 2
         c = m + 14
         x, y, w, h = pos.x(), pos.y(), self.width(), self.height()

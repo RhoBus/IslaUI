@@ -29,6 +29,7 @@ protected:
     void mouseMoveEvent(QMouseEvent *) override;
     void mouseDoubleClickEvent(QMouseEvent *) override;
     void leaveEvent(QEvent *) override;
+    bool eventFilter(QObject *, QEvent *) override;
     void changeEvent(QEvent *) override;
 
 private:

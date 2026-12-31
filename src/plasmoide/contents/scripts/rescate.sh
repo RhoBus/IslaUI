@@ -26,7 +26,11 @@ avisar() {
 
 arrancar_plasma() { systemctl --user reset-failed plasma-plasmashell 2>/dev/null; systemctl --user "$1" plasma-plasmashell 2>/dev/null; }
 
+# el margen de iconos cambia un componente del escritorio: si Plasma falla, es lo primero que se quita
+sin_margen() { sh "$data/plasma/plasmoids/org.local.dynamicisland/contents/scripts/margen-escritorio.sh" quitar >/dev/null 2>&1 || true; }
+
 restaurar() {   # Plasma no se sostiene: vuelve la configuración de antes de IslaUI
+    sin_margen
     [ -e "$antes" ] || { arrancar_plasma restart; return; }
     grep -q 'org.local.dynamicisland' "$rc" 2>/dev/null || { arrancar_plasma restart; return; }
     systemctl --user stop plasma-plasmashell 2>/dev/null
@@ -42,7 +46,25 @@ preguntar() {
     python3 "$aqui/preguntar.py" 2>/dev/null && volver
 }
 
+# La isla quedó asignada a un monitor que no está conectado: pasa a la pantalla principal
+a_la_vista() {
+    r=$(guion 'var id = "org.local.dynamicisland";
+var con = desktops().concat(panels()).filter(function (c) { return c.widgets(id).length > 0 });
+if (con.length && !con.some(function (c) { return c.screen >= 0 && c.screen < screenCount })) {
+    var p = panels().filter(function (p) { return p.widgets(id).length > 0 })[0];
+    var d = desktopsForActivity(currentActivity()).filter(function (d) { return d.screen === 0 })[0];
+    if (p) { p.screen = 0; print("movida") }
+    else if (d) {
+        d.addWidget(id);
+        con.forEach(function (c) { c.widgets(id).forEach(function (w) { w.remove() }) });
+        print("movida");
+    }
+}') || return 1
+    [ "$r" = movida ]
+}
+
 rescatar() {
+    if a_la_vista; then return 0; fi
     if n=$(contar); then
         [ "$n" = 0 ] || return 0       # hay panel: se puede usar el equipo, no se toca nada
         guion 'var p = new Panel; p.location = "bottom"; p.height = 44;
@@ -55,6 +77,7 @@ t.currentConfigGroup = ["General"]; t.writeConfig("launchers", ["applications:or
     else
         sleep "${ISLAUI_ESPERA:-30}"
         contar >/dev/null && return 0      # solo iba lento (equipo modesto, recién encendido)
+        sin_margen
         arrancar_plasma restart
         sleep "${ISLAUI_ESPERA:-30}"
         contar >/dev/null || restaurar
@@ -139,5 +162,9 @@ quitar)
     systemctl --user daemon-reload 2>/dev/null || true ;;
 vigilar) vigilar ;;
 restaurar) volver ;;
+pantalla)   # tras instalar: esperar a Plasma y asegurar que la isla esté en un monitor conectado
+    i=0
+    while [ "$i" -lt 20 ] && ! contar >/dev/null; do i=$((i + 1)); sleep 1; done
+    sleep 2; a_la_vista || true ;;
 *) echo "Uso: rescate.sh poner|quitar|vigilar|restaurar"; exit 1 ;;
 esac

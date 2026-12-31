@@ -4,6 +4,7 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import QtQuick.Dialogs
 import QtQuick.Shapes
+import QtQuick.Effects
 
 ApplicationWindow {
     id: win
@@ -206,6 +207,127 @@ ApplicationWindow {
     Shortcut { sequences: [StandardKey.ZoomOut]; onActivated: win.cambiarLetra(-1) }
     Shortcut { sequence: "Escape"; enabled: win.hallando; onActivated: win.cerrarHallar() }
 
+    // ---------- menú de edición (en lugar del genérico de Qt) ----------
+    // Lo abre Puente al pedir el menú contextual; devuelve falso si ahí no hay texto
+    function menuEn(x, y, conTeclado) {
+        var campos = [campoHallar, campoPor, campoTitulo, campoBusca, area]
+        for (var i = 0; i < campos.length; i++) {
+            var c = campos[i]
+            if (!c.visible || eligiendo) continue
+            var donde = c === area ? area.parent.parent : c     // la nota: todo el hueco visible
+            var p = donde.mapFromItem(marco, x, y)
+            if (conTeclado ? !c.activeFocus : !donde.contains(p)) continue
+            if (conTeclado) { var q = c.mapToItem(marco, c.cursorRectangle.x, c.cursorRectangle.y + c.cursorRectangle.height); x = q.x; y = q.y }
+            c.forceActiveFocus()
+            menuTexto.abrir(c, x, y)
+            return true
+        }
+        menuTexto.close()
+        return false
+    }
+    Shortcut { sequence: "Escape"; enabled: menuTexto.visible; onActivated: menuTexto.close() }
+
+    Popup {
+        id: menuTexto
+        property Item campo: null
+        property real origenX: 0
+        property real origenY: 0
+        readonly property color acento: "#0a84ff"
+        parent: marco
+        width: 232; padding: 6
+        focus: false     // el campo conserva el foco y lo seleccionado
+        closePolicy: Popup.CloseOnPressOutside | Popup.CloseOnEscape
+        function abrir(c, px, py) {
+            campo = c
+            x = Math.max(8, Math.min(px, marco.width - width - 8))
+            var alto = implicitHeight
+            y = Math.max(8, py + alto + 8 > marco.height ? py - alto : py)
+            origenX = px - x; origenY = py - y
+            open()
+        }
+        function hacer(que) {
+            var c = campo
+            close()
+            if (!c) return
+            if (que === "selectAll") c.selectAll()
+            else if (que === "borrar") c.remove(c.selectionStart, c.selectionEnd)
+            else c[que]()
+            // estos dos solo avisan al teclear
+            if (c === campoTitulo) win.tocar("titulo", c.text)
+            if (c === campoHallar) win.hallar(0)
+        }
+        enter: Transition { ParallelAnimation {
+            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 140 }
+            NumberAnimation { property: "scale"; from: 0.86; to: 1; duration: 300; easing.type: Easing.OutBack; easing.overshoot: 1.2 } } }
+        exit: Transition { ParallelAnimation {
+            NumberAnimation { property: "opacity"; to: 0; duration: 120 }
+            NumberAnimation { property: "scale"; to: 0.94; duration: 120 } } }
+        background: Item {
+            // cristal: lo que hay debajo, desenfocado y recortado con las esquinas
+            ShaderEffectSource {
+                id: debajo
+                anchors.fill: parent; visible: false
+                sourceItem: menuTexto.visible ? marco : null
+                sourceRect: Qt.rect(menuTexto.x, menuTexto.y, menuTexto.width, menuTexto.height)
+            }
+            Rectangle { id: recorte; anchors.fill: parent; radius: 16; visible: false; layer.enabled: true }
+            MultiEffect {
+                anchors.fill: parent
+                source: debajo
+                autoPaddingEnabled: false
+                blurEnabled: true; blur: 1; blurMax: 48
+                saturation: 0.25
+                maskEnabled: true; maskSource: recorte
+                maskThresholdMin: 0.5; maskSpreadAtMin: 1
+            }
+            Rectangle {
+                anchors.fill: parent; radius: 16
+                color: win.oscuro ? Qt.rgba(0.17, 0.16, 0.18, 0.72) : Qt.rgba(0.98, 0.98, 0.99, 0.74)
+                border.width: 1; border.color: win.oscuro ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(0, 0, 0, 0.12)
+            }
+        }
+        transformOrigin: Popup.TopLeft
+        contentItem: Column {
+            Repeater {
+                model: [
+                    ["Deshacer", "undo", "Ctrl+Z"], ["Rehacer", "redo", "Ctrl+Shift+Z"], null,
+                    ["Cortar", "cut", "Ctrl+X"], ["Copiar", "copy", "Ctrl+C"], ["Pegar", "paste", "Ctrl+V"], ["Eliminar", "borrar", ""], null,
+                    ["Seleccionar todo", "selectAll", "Ctrl+A"]
+                ]
+                delegate: Item {
+                    id: fm
+                    required property var modelData
+                    width: menuTexto.availableWidth
+                    height: modelData ? 30 : 11
+                    readonly property bool activa: {
+                        var c = menuTexto.campo
+                        if (!modelData || !c) return false
+                        switch (modelData[1]) {
+                        case "undo": return c.canUndo
+                        case "redo": return c.canRedo
+                        case "paste": return c.canPaste
+                        case "selectAll": return c.length > 0
+                        }
+                        return c.selectionEnd > c.selectionStart
+                    }
+                    readonly property color tinta: activa && encima.hovered ? "white" : win.texto
+                    Rectangle { visible: !fm.modelData; anchors.centerIn: parent; width: parent.width - 16; height: 1; color: win.linea }
+                    Rectangle { anchors.fill: parent; radius: 10; color: menuTexto.acento; visible: fm.activa && encima.hovered }
+                    Label {
+                        visible: !!fm.modelData; x: 12; anchors.verticalCenter: parent.verticalCenter
+                        text: fm.modelData ? fm.modelData[0] : ""; color: fm.tinta; opacity: fm.activa ? 1 : 0.38
+                    }
+                    Label {
+                        visible: !!fm.modelData; anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
+                        text: fm.modelData ? fm.modelData[2] : ""; color: fm.tinta; font.pixelSize: 11; opacity: fm.activa ? 0.6 : 0.25
+                    }
+                    HoverHandler { id: encima }
+                    TapHandler { enabled: fm.activa; gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: menuTexto.hacer(fm.modelData[1]) }
+                }
+            }
+        }
+    }
+
     component Boton: AbstractButton {
         id: bt
         property bool principal: false
@@ -219,7 +341,7 @@ ApplicationWindow {
     component Campo: TextField {
         id: cp
         color: win.texto; placeholderTextColor: win.sub
-        leftPadding: 14
+        leftPadding: 14; persistentSelection: true
         background: Rectangle { implicitHeight: 32; radius: 16; color: win.suave; border.color: cp.activeFocus ? "#0a84ff" : win.linea }
     }
     component Semaforo: Row {

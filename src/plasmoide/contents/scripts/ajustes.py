@@ -9,8 +9,8 @@ data = os.environ.get("XDG_DATA_HOME") or home + "/.local/share"
 FILE = cfg + "/islaui/ajustes.json"
 MARCA = data + "/islaui/aviso-version.json"     # la última versión vista (avisos.py)
 BASE = {"dockTamano": 52, "dockZoom": 0.55, "dockCristal": 0.30, "acento": "", "apariencia": "oscuro", "animaciones": "isla",
-        "botones": "izquierda", "claroDesde": 7, "claroHasta": 19, "repo": "Yulian7G/IslaUI", "avisos": True, "stage": False,
-        "capturas": True, "sonidos": True, "fotosVideos": True, "esq_tl": "nada", "esq_tr": "nada", "esq_bl": "nada", "esq_br": "nada"}
+        "botones": "izquierda", "claroDesde": 7, "claroHasta": 19, "repo": "Yulian7G/IslaUI", "avisos": True, "stage": False, "stageTodas": False,
+        "capturas": True, "sonidos": True, "fotosVideos": True, "dockEsquivar": False, "esq_tl": "nada", "esq_tr": "nada", "esq_bl": "nada", "esq_br": "nada"}
 # ---------- rendimiento ----------
 OPCIONES = ("ahorro", "blurSuave", "animRapidas", "fondosQuietos", "sinBlur")
 PERFILES = {"completo": (), "equilibrado": ("ahorro", "fondosQuietos"), "ligero": OPCIONES}
@@ -162,22 +162,46 @@ JS_BASE = """var id = "org.local.dynamicisland";
 var ds = desktopsForActivity(currentActivity()), ps = panels();
 """
 
+def resoluciones():
+    """Resolución real de cada monitor según su posición. Plasma da la medida ya escalada
+    (un 4K al 200 % le parece 1920×1080), así que se pregunta a kscreen."""
+    res = {}
+    try:
+        r = subprocess.run(["kscreen-doctor", "-j"], capture_output=True, text=True, timeout=8)
+        for o in json.loads(r.stdout)["outputs"]:
+            if not o.get("enabled") or not o.get("connected", True):
+                continue
+            for m in o.get("modes", []):
+                if str(m.get("id")) == str(o.get("currentModeId")):
+                    an, al = m["size"]["width"], m["size"]["height"]
+                    if o.get("rotation") in (2, 8):      # en vertical
+                        an, al = al, an
+                    res[(o["pos"]["x"], o["pos"]["y"])] = "%d×%d" % (an, al)
+    except (OSError, ValueError, LookupError, TypeError, subprocess.TimeoutExpired):
+        pass
+    return res
+
 def monitores():
     salida = plasma(JS_BASE + """var actual = -1;
 ds.concat(ps).forEach(function (c) { if (actual < 0 && c.widgets(id).length) actual = c.screen });
-for (var i = 0; i < screenCount; i++) { var g = screenGeometry(i); print("m " + i + " " + g.width + " " + g.height + "\\n") }
+for (var i = 0; i < screenCount; i++) { var g = screenGeometry(i); print("m " + i + " " + g.width + " " + g.height + " " + g.x + " " + g.y + "\\n") }
 print("a " + actual + "\\n");""")
-    lista, actual = [], 0
+    lista, actual, reales = [], 0, resoluciones()
     for linea in salida.split("\n"):
         v = linea.split()
-        if len(v) == 4 and v[0] == "m":
-            lista.append({"n": int(v[1]), "medida": "%s×%s" % (v[2], v[3])})
+        if len(v) == 6 and v[0] == "m":
+            lista.append({"n": int(v[1]), "medida": reales.get((int(v[4]), int(v[5])), "%s×%s" % (v[2], v[3]))})
         elif len(v) == 2 and v[0] == "a":
             actual = int(v[1])
     return {"monitores": lista, "monitor": actual}
 
 def mover(n):
     """Pasa la isla (con su dock) a otra pantalla. Primero se pone en la nueva y luego se quita de la vieja."""
+    if monitores()["monitor"] != n:
+        # avisa a la isla para que se recoja con su animación (la nueva recibe el mismo aviso y llega rebotando)
+        run("busctl", "--user", "call", "org.kde.krunner", "/org/islaui", "org.islaui.Spotlight", "Assistant",
+            "s", "@mudanza:%d" % int(time.time() * 1000))
+        time.sleep(0.62)
     plasma(JS_BASE + """var n = %d;
 var enPanel = ps.filter(function (p) { return p.widgets(id).length });
 if (n < screenCount && enPanel.length) enPanel[0].screen = n;
@@ -401,7 +425,7 @@ def main():
             script = data + "/islaui/bloqueo/bloqueo.sh"
             if value == "0" and os.path.exists(script):
                 run("bash", script, "quitar")
-        elif key in ("stage", "capturas", "sonidos", "fotosVideos", "avisos") + OPCIONES:
+        elif key in ("stage", "stageTodas", "capturas", "sonidos", "fotosVideos", "avisos", "dockEsquivar") + OPCIONES:
             o[key] = value == "1"
             if key == "capturas" and value != "1":
                 run("python3", os.path.join(os.path.dirname(os.path.abspath(__file__)), "capturas.py"), "off")

@@ -220,14 +220,65 @@ Item {
             onGoalChanged: { reach = Math.max(reach, Math.ceil(goal * 1.12) + 8); go.restart(); settle.restart() }
             Component.onCompleted: {
                 if (board.host && board.host.pinScreen) board.host.pinScreen(w)
-                _screenReady = true
+                syncWidgetVisible()
                 reach = Math.ceil(goal); aside = goal
             }
             Timer { id: settle; interval: 950; onTriggered: w.reach = Math.ceil(w.goal) }
             transientParent: null
-            property bool _screenReady: false
-            visible: _screenReady && !editor.visible
-            onVisibleChanged: if (visible) appear.restart()
+            property bool _remapping: false
+            property bool _sawPlaceholder: false
+            visible: false
+            function syncWidgetVisible() {
+                var want = !editor.visible && !_remapping && board.host && board.host.targetScreen !== null
+                if (w.visible !== want) w.visible = want
+            }
+            function repinWidget() {
+                if (!board.host || !board.host.targetScreen || !board.host.pinScreen) return
+                var need = _sawPlaceholder || (board.host.needsRemap && board.host.needsRemap(w))
+                _sawPlaceholder = false
+                if (!need) { board.host.pinScreen(w); syncWidgetVisible(); return }
+                _remapping = true
+                syncWidgetVisible()
+                board.host.pinScreen(w)
+                wRemapBack.restart()
+            }
+            Timer { id: wRemapBack; interval: 60; onTriggered: { w._remapping = false; w.syncWidgetVisible() } }
+            Timer { id: wRepinT; interval: 180; onTriggered: w.repinWidget() }
+            Connections {
+                target: editor
+                function onVisibleChanged() { w.syncWidgetVisible() }
+            }
+            Connections {
+                target: board.host
+                function onTargetScreenChanged() {
+                    if (!board.host || !board.host.targetScreen) w._sawPlaceholder = true
+                    wRepinT.restart()
+                }
+            }
+            Connections {
+                target: Qt.application
+                function onScreensChanged() {
+                    if (!board.host || !board.host.targetScreen) w._sawPlaceholder = true
+                    wRepinT.restart()
+                }
+            }
+            // Entrada y salida en cascada (al iniciar sesión y al cambiar de monitor)
+            property bool listo: false
+            readonly property bool oculto: !listo || (!!board.host && board.host.mudando === true)
+            property real ida: oculto ? 1 : 0            // 0 = en su sitio, 1 = fuera
+            Behavior on ida {
+                SequentialAnimation {
+                    PauseAnimation { duration: Math.min(w.index, 4) * (w.oculto ? 55 : 90) }
+                    NumberAnimation {
+                        duration: w.oculto ? 340 : 640
+                        easing.type: w.oculto ? Easing.InOutCubic : Easing.OutBack
+                        easing.overshoot: 0.7
+                    }
+                }
+            }
+            Timer { id: entra; interval: 90; onTriggered: w.listo = true }
+            Binding { target: w.contentItem; property: "opacity"; value: Math.max(0, Math.min(1, 1 - w.ida)) }
+            onVisibleChanged: if (visible) { appear.restart(); entra.restart() }
             color: "transparent"
             flags: Qt.FramelessWindowHint
             width: shown.width + reach + slack * 2; height: shown.height
@@ -239,10 +290,11 @@ Item {
             LayerShell.Window.exclusionZone: -1
             LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
             MouseArea { anchors.fill: shown; onPressAndHold: board.edit() }
-            WidgetFace { id: shown; x: w.slack + Math.round(w.aside); kind: w.kind; v: w.v; k: w.k; host: board.host; solid: !frost.ok; sys: board.sys; photos: board.photoSets[w.src] || []
+            WidgetFace { id: shown; x: w.slack + Math.round(w.aside); scale: 1 - 0.22 * w.ida; transform: Translate { x: -w.slack * w.ida }
+                kind: w.kind; v: w.v; k: w.k; host: board.host; solid: !frost.ok; sys: board.sys; photos: board.photoSets[w.src] || []
                 wall: board.wall; screenW: editor.width; screenH: editor.height; at: Qt.point(Math.round(w.px + w.aside), w.py) }
             NumberAnimation { id: appear; target: shown; property: "opacity"; from: 0.3; to: 1; duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.72, 0, 1, 1, 1] }
-            Frost { id: frost; target: w.contentItem; running: w.visible; interval: settle.running ? 16 : 100 }
+            Frost { id: frost; target: w.contentItem; running: w.visible; interval: settle.running || (w.ida !== 0 && w.ida !== 1) ? 16 : 100 }
         }
     }
 
@@ -264,7 +316,15 @@ Item {
         LayerShell.Window.exclusionZone: -1
         LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityOnDemand
         Component.onCompleted: if (board.host && board.host.pinScreen) board.host.pinScreen(editor)
-        onVisibleChanged: if (visible) requestActivate()
+        Connections {
+            target: board.host
+            function onTargetScreenChanged() { if (board.host && board.host.pinScreen) board.host.pinScreen(editor) }
+        }
+        Connections {
+            target: Qt.application
+            function onScreensChanged() { Qt.callLater(function () { if (board.host && board.host.pinScreen) board.host.pinScreen(editor) }) }
+        }
+        onVisibleChanged: if (visible) { if (board.host && board.host.pinScreen) board.host.pinScreen(editor); requestActivate() }
         Shortcut { sequence: "Escape"; onActivated: board.editing = false }
         Rectangle { anchors.fill: parent; color: "black"; opacity: 0.18 * Math.min(1, board.reveal) }
 

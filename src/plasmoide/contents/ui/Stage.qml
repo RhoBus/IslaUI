@@ -11,14 +11,55 @@ Window {
     id: win
     property string scriptDir: ""
     property var targetScreen: null
+    property bool todas: false              // encendido: cada monitor tiene su columna
+    property bool extra: false              // columna de otro monitor: KWin solo lo maneja la principal
     property var pinFn: null
-    property bool _screenReady: false
+    property var remapFn: null
+    property bool _wantVisible: true
+    property bool _remapping: false
+    property bool _sawPlaceholder: false
     property var groups: []                 // [{app, icon, wins: [{row, uuid, ratio}]}]
     property var hidden_: []                 // todas las guardadas, quepan o no en la columna
     readonly property int strip: 184
+    // la pantalla de IslaUI, desde el primer momento. «Screen» dice otra hasta que la ventana queda
+    // fijada: la columna salía con las ventanas de la otra pantalla y al instante se vaciaba
+    readonly property rect zona: targetScreen && targetScreen.width > 0
+        ? Qt.rect(targetScreen.virtualX, targetScreen.virtualY, targetScreen.width, targetScreen.height)
+        : Qt.rect(Screen.virtualX, Screen.virtualY, Screen.width, Screen.height)
 
     transientParent: null
-    visible: _screenReady
+    visible: false
+    function syncVisible() {
+        var want = _wantVisible && !_remapping && targetScreen !== null
+        if (win.visible !== want) win.visible = want
+    }
+    function repinStage() {
+        if (!targetScreen || !pinFn) return
+        var need = _sawPlaceholder || (remapFn && remapFn(win, targetScreen))
+        _sawPlaceholder = false
+        if (!need) {
+            pinFn(win, targetScreen)
+            syncVisible()
+            return
+        }
+        _remapping = true
+        syncVisible()
+        pinFn(win, targetScreen)
+        remapBackStageT.restart()
+    }
+    Timer { id: remapBackStageT; interval: 60; onTriggered: { win._remapping = false; win.syncVisible(); Qt.callLater(win.rebuild) } }
+    Timer { id: repinStageT; interval: 180; onTriggered: win.repinStage() }
+    Connections {
+        target: Qt.application
+        function onScreensChanged() {
+            if (!win.targetScreen) win._sawPlaceholder = true
+            repinStageT.restart()
+        }
+    }
+    onTargetScreenChanged: {
+        if (!targetScreen) _sawPlaceholder = true
+        repinStageT.restart()
+    }
     color: "transparent"
     flags: Qt.FramelessWindowHint
     // sin ventanas encima se queda a la vista; si una la tapa (maximizada), se esconde
@@ -30,7 +71,7 @@ Window {
     onShownChanged: if (shown) { shrink.stop(); wide = true } else shrink.restart()
     Timer { id: shrink; interval: 320; onTriggered: if (!win.shown) win.wide = false }
     width: wide ? strip : 3
-    height: Screen.height
+    height: zona.height
     LayerShell.Window.scope: "stage"
     LayerShell.Window.layer: LayerShell.Window.LayerTop
     LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorBottom | LayerShell.Window.AnchorLeft
@@ -58,12 +99,18 @@ Window {
         for (var i = 0; i < seen.count; i++) {
             var it = seen.itemAt(i)
             if (!it || it.model.IsWindow !== true) continue
+            var g = it.model.Geometry
+            if (g && g.width > 0) {                 // cada columna guarda las de su monitor
+                var cx = g.x + g.width / 2, cy = g.y + g.height / 2
+                if (cx < zona.x || cx >= zona.x + zona.width || cy < zona.y || cy >= zona.y + zona.height) continue
+            }
             var app = it.model.AppName || it.model.display || "?"
             if (!by[app]) { by[app] = { app: app, icon: it.model.decoration, wins: [], onStage: false }; order.push(by[app]) }
             if (it.model.IsMinimized !== true) by[app].onStage = true
-            var g = it.model.Geometry, l = it.model.WinIdList
-            if (it.model.IsMinimized !== true && g && g.width > 0 && g.x < Screen.virtualX + strip - 8
-                    && g.x + g.width > Screen.virtualX) over = true     // en otra pantalla no la tapa
+            var l = it.model.WinIdList
+            if (it.model.IsMinimized !== true && g && g.width > 0 && g.x < zona.x + strip - 8
+                    && g.x + g.width > zona.x
+                    && g.y < zona.y + zona.height && g.y + g.height > zona.y) over = true     // en otra pantalla no la tapa
             by[app].wins.push({ row: i, uuid: l && l.length ? String(l[0]) : "", ratio: g && g.width > 0 ? g.height / g.width : 0.62 })
         }
         hidden_ = order.filter(function (a) { return !a.onStage })
@@ -95,10 +142,21 @@ Window {
     }
 
     P5Support.DataSource { id: exec; engine: "executable"; onNewData: (source, data) => disconnectSource(source) }
-    function guion(on) { exec.connectSource("sh '" + scriptDir.replace(/'/g, "'\\''") + "/stage.sh' " + on + " # " + Turno.s("stage:94")) }
-    Component.onCompleted: { if (pinFn) pinFn(win, targetScreen); _screenReady = true; guion("on"); Qt.callLater(rebuild) }
+    // al cambiar de monitor (o su tamaño) las animaciones se vuelven a cargar apuntando ahí
+    // las pantallas con columna: la de IslaUI y, con «Usar todos», las demás
+    readonly property string pantalla: {
+        var l = [[zona.x, zona.y, zona.width, zona.height]], s = Qt.application.screens
+        for (var i = 0; todas && i < s.length; i++)
+            if (s[i].width >= 64 && s[i].name !== "" && !(targetScreen && s[i].name === targetScreen.name))
+                l.push([s[i].virtualX, s[i].virtualY, s[i].width, s[i].height])
+        return l.map(function (r) { return r.map(Math.round).join(" ") }).join(" ")
+    }
+    onPantallaChanged: reapuntar.restart()
+    Timer { id: reapuntar; interval: 500; onTriggered: if (win._wantVisible) { win.guion("on"); win.rebuild() } }
+    function guion(on) { if (!extra) exec.connectSource("sh '" + scriptDir.replace(/'/g, "'\\''") + "/stage.sh' " + on + (on === "on" ? " " + pantalla : "") + " # " + Turno.s("stage:94")) }
+    Component.onCompleted: { if (pinFn && targetScreen) pinFn(win, targetScreen); syncVisible(); guion("on"); Qt.callLater(rebuild) }
     // al apagarlo, las ventanas guardadas se quedan minimizadas: vuelven desde el dock cuando quieras
-    function stop() { guion("off"); visible = false }
+    function stop() { guion("off"); _wantVisible = false; syncVisible() }
     HoverHandler { id: hover }
     ListView {
         id: column

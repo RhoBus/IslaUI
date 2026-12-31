@@ -28,27 +28,23 @@ Item {
         if (w.fullScreen || w.minimized) return
         var g = w.frameGeometry, p = w.output ? w.output.geometry : null
         if (g.width < 200 || g.height < 150 || (p && g.width >= p.width - 2 && g.height >= p.height * 0.85)) return
+        if (!p) return
+        // el sitio se guarda como proporción dentro de su pantalla (0 = pegada a un lado, 1 = al otro)
+        function parte(hueco, libre) { return libre > 0 ? Math.max(0, Math.min(1, hueco / libre)) : 0.5 }
         var todo = leer()
-        todo[k] = { x: Math.round(g.x), y: Math.round(g.y), w: Math.round(g.width), h: Math.round(g.height) }
+        todo[k] = { rx: parte(g.x - p.x, p.width - g.width), ry: parte(g.y - p.y, p.height - g.height),
+                    w: Math.round(g.width), h: Math.round(g.height) }
         memoria.geometrias = JSON.stringify(todo)
         memoria.sync()
     }
 
-    // nunca fuera de la pantalla (por si se desconectó un monitor)
-    function aplicar(w, g) {
-        if (w.fullScreen || w.move || w.resize) return
-        var p = null, pantallas = Workspace.screens, cx = g.x + g.w / 2, cy = g.y + 20
-        for (var i = 0; i < pantallas.length; i++) {
-            var r = pantallas[i].geometry
-            if (cx >= r.x && cx < r.x + r.width && cy >= r.y && cy < r.y + r.height) p = r
-        }
-        var x = g.x, y = g.y, an = g.w, al = g.h
-        if (!p) {
-            p = w.output.geometry
-            an = Math.min(an, p.width); al = Math.min(al, p.height)
-            x = p.x + (p.width - an) / 2; y = p.y + (p.height - al) / 2
-        }
-        w.frameGeometry = Qt.rect(x, y, an, al)
+    // siempre en la pantalla donde se acaba de abrir: nunca se la lleva a otro monitor
+    function aplicar(w, g, salida) {
+        if (w.fullScreen || w.move || w.resize || !salida) return
+        var p = salida.geometry
+        var an = Math.min(g.w, p.width), al = Math.min(g.h, p.height)
+        var rx = g.rx === undefined ? 0.5 : g.rx, ry = g.ry === undefined ? 0.5 : g.ry
+        w.frameGeometry = Qt.rect(Math.round(p.x + rx * (p.width - an)), Math.round(p.y + ry * (p.height - al)), an, al)
     }
 
     Component {
@@ -58,6 +54,7 @@ Item {
             property var ventana
             property string clave
             property var meta: null        // lo que había guardado al abrir
+            property var salida: null      // pantalla en la que se abrió
             property int vuelta: 0
             property bool lista: false
 
@@ -69,7 +66,7 @@ Item {
                     var w = yo.ventana
                     if (!w) { stop(); return }
                     // se insiste un momento: el navegador recoloca su ventana al terminar de cargar
-                    if (yo.meta && !w.move && !w.resize) raiz.aplicar(w, yo.meta)
+                    if (yo.meta && !w.move && !w.resize) raiz.aplicar(w, yo.meta, yo.salida)
                     else yo.meta = null
                     interval = 250
                     if (++yo.vuelta >= 6) { stop(); yo.lista = true }
@@ -92,7 +89,7 @@ Item {
 
     function vigilar(w) {
         var k = clave(w)
-        if (k) guardian.createObject(raiz, { ventana: w, clave: k, meta: leer()[k] || null })
+        if (k) guardian.createObject(raiz, { ventana: w, clave: k, meta: leer()[k] || null, salida: w.output })
     }
 
     Connections {

@@ -1,11 +1,21 @@
 // Animaciones de IslaStage: las ventanas vuelan a la columna de la izquierda, vuelven de ella
 // y se deslizan al centrarse.
 var DURACION = animationTime(420);
+// pantallas con columna; stage.sh pone aquí sus medidas
+var PANTALLAS = [];
 
-// a dónde vuela la ventana: miniatura en la columna, a la altura media
+// a dónde vuela la ventana: miniatura en la columna de su pantalla, a la altura media
 function destino(w) {
-    var g = w.geometry, p = effects.virtualScreenGeometry;
+    var g = w.geometry, p = null;
     var ancho = 144, alto = Math.max(60, Math.min(108, ancho * g.height / Math.max(1, g.width)));
+    var cx = g.x + g.width / 2, cy = g.y + g.height / 2;
+    for (var i = 0; i < PANTALLAS.length; i++) {
+        var r = PANTALLAS[i];
+        if (cx >= r.x && cx < r.x + r.width && cy >= r.y && cy < r.y + r.height) p = r;
+    }
+    // en un monitor sin columna se encoge hacia abajo, en su sitio
+    if (!p && PANTALLAS.length) return { ancho: ancho, alto: alto, dx: 0, dy: g.height / 2 };
+    p = p || effects.virtualScreenGeometry;
     return {
         ancho: ancho, alto: alto,
         dx: (p.x + 90) - (g.x + g.width / 2),

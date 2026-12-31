@@ -13,8 +13,9 @@ REGLAS = {
                      (("wmclass", r"^(chrome|chromium|brave|msedge|vivaldi)-(keep[.]google[.]com__|www[.]onenote[.]com__notebooks)-.*$"),
                       ("wmclassmatch", "3"))),
 }
-# En Wayland una app no puede colocar su propia ventana: se le pide a KWin que recuerde dónde quedó.
-RECORDAR = (("positionrule", "4"), ("maximizehorizrule", "4"), ("maximizevertrule", "4"), ("types", "1"))
+# KWin recuerda si quedó maximizada. El sitio NO va en la regla: es una coordenada de todo el escritorio y
+# devolvía la ventana al monitor de antes; del sitio y el tamaño se encarga el script islaui-tamanos.
+RECORDAR = (("maximizehorizrule", "4"), ("maximizevertrule", "4"), ("types", "1"))
 APPS = {"notasapp": ("Notas", "org.islaui.notas"), "musica": ("Música", "org.islaui.musica"),
         "archivos": ("Archivos de Isla", "tahoe-files"), "terminal": ("Terminal Isla", "terminal-isla"),
         "ajustes": ("Configuración de Isla", "io.github.cristal.settings")}
@@ -49,6 +50,8 @@ for rid, (titulo, app, ventana) in REGLAS.items():
     identidad = (("desktopfile", app), ("desktopfilerule", "2")) if app else ()
     ini.remove_option(rid, "sizerule")   # del tamaño se encarga el script islaui-tamanos
     ini.remove_option(rid, "size")
+    ini.remove_option(rid, "positionrule")   # lo que dejaron versiones anteriores
+    ini.remove_option(rid, "position")
     for k, v in (("Description", "IslaUI: " + titulo), *ventana, *identidad, *RECORDAR):
         ini.set(rid, k, v)
     ids.append(rid)
@@ -73,7 +76,7 @@ def guion_tamanos():
     quitar = QUITANDO and sys.argv[2:] == ["todo"]
     if QUITANDO and not quitar:
         return
-    archivos = ("metadata.json", os.path.join("contents", "ui", "main.qml"))
+    archivos = ("metadata.json", os.path.join("contents", "ui", "tamanos2.qml"))
     cambia = quitar or not all(os.path.isfile(os.path.join(destino, a)) and
                                filecmp.cmp(os.path.join(origen, a), os.path.join(destino, a), False) for a in archivos)
     try:
@@ -81,6 +84,10 @@ def guion_tamanos():
             shutil.rmtree(destino, ignore_errors=True)
         elif cambia:
             shutil.copytree(origen, destino, dirs_exist_ok=True)
+            # cada versión lleva otro nombre: KWin guarda en memoria el archivo ya leído
+            viejo = os.path.join(destino, "contents", "ui", "main.qml")
+            if os.path.exists(viejo):
+                os.remove(viejo)
         llamar("kwriteconfig6", "--file", "kwinrc", "--group", "Plugins", "--key", "islaui-tamanosEnabled",
                "false" if quitar else "true")
     except OSError:
