@@ -375,6 +375,8 @@ Window {
                         Desliza { id: zoom; texto: "Ampliación"; desde: 0; hasta: 1; valor: win.o.dockZoom === undefined ? 0.55 : win.o.dockZoom; muestra: Math.round(actual * 100) + " %"; onCambiado: (v) => win.put("dockZoom", v.toFixed(2)) }
                         Desliza { id: cristal; texto: "Opacidad del cristal"; desde: 0.1; hasta: 0.9; valor: win.o.dockCristal || 0.3; muestra: Math.round(actual * 100) + " %"; onCambiado: (v) => win.put("dockCristal", v.toFixed(2)) }
                         Fila { texto: "Esquivar ventanas"; nota: "Se esconde si una ventana lo tapa."; Interruptor { activo: win.o.dockEsquivar === true; onCambiar: (v) => win.put("dockEsquivar", v ? "1" : "0") } }
+                        Fila { texto: "Mostrar buscador"; Interruptor { activo: win.o.dockBuscar !== false; onCambiar: (v) => win.put("dockBuscar", v ? "1" : "0") } }
+                        Fila { texto: "Mostrar papelera"; Interruptor { activo: win.o.dockPapelera !== false; onCambiar: (v) => win.put("dockPapelera", v ? "1" : "0") } }
                     }
                 }
 
