@@ -2083,6 +2083,7 @@ PlasmoidItem {
     Binding { target: dockLoader.item; when: dockLoader.item !== null; property: "prefs"; value: root.prefs }
     Binding { target: dockLoader.item; when: dockLoader.item !== null; property: "mediaApp"; value: root.mediaActive ? root.mediaApp : "" }
     Connections { target: dockLoader.item; function onSentToPill() { root.bouncePill() } }
+    Connections { target: dockLoader.item; function onAjustar(clave, valor) { root.readPrefs("set " + clave + " " + valor) } }
     Binding {
         target: dockLoader.item
         when: dockLoader.item !== null

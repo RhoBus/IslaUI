@@ -20,10 +20,14 @@ Window {
     property var prefs: ({})              // Ajustes de IslaUI
     readonly property real base: Math.round(Math.max(36, Math.min(prefs.dockTamano || 52, (Screen.width - 160) / Math.max(1, count) - gap)))
     readonly property real gap: 8
-    readonly property real sep: 17            // hueco del separador antes de la papelera
+    // buscar y papelera se pueden quitar: las apps empiezan en el hueco «ini»
+    readonly property int ini: prefs.dockBuscar === false ? 0 : 1
+    readonly property int fin: prefs.dockPapelera === false ? 0 : 1
+    signal ajustar(string clave, string valor)
+    readonly property real sep: fin ? 17 : 0  // hueco del separador antes de la papelera
     readonly property real zoomMax: prefs.dockZoom === undefined ? 0.55 : prefs.dockZoom
     readonly property real slabH: base + 20
-    readonly property int count: rep.count + 2                      // buscar + apps + papelera
+    readonly property int count: rep.count + ini + fin              // buscar + apps + papelera
     readonly property real restW: count * base + (count - 1) * gap + sep
     readonly property real restX: (width - restW) / 2
 
@@ -163,12 +167,11 @@ Window {
     // ---- arrastrar para cambiar de lugar ----
     property int dragK: -1                    // hueco del icono que se arrastra (-1 = ninguno)
     function dragTo() {
-        // hueco 0 = buscar; las apps ocupan del 1 al penúltimo
-        var to = Math.max(1, Math.min(count - 2, Math.round((mx - restX - base / 2) / (base + gap))))
+        var to = Math.max(ini, Math.min(count - 1 - fin, Math.round((mx - restX - base / 2) / (base + gap))))
         if (to === dragK) return
         var from = dragK
         dragK = to                            // antes de mover: así los demás se apartan deslizándose
-        tasks.move(from - 1, to - 1)
+        tasks.move(from - ini, to - ini)
     }
     function dragEnd() {
         if (dragK < 0) return
@@ -347,7 +350,8 @@ onStartingChanged: if (starting) dock.startBounce(key)
         }
 
         Slot {
-            k: 0
+            k: dock.ini ? 0 : -2                 // -2: ningún hueco (-1 es «nada señalado»)
+            visible: dock.ini > 0
             label: "Buscar"
             source: "plasma-search"
         }
@@ -357,7 +361,7 @@ onStartingChanged: if (starting) dock.startBounce(key)
             delegate: Slot {
                 required property var model
                 required property int index
-                k: index + 1
+                k: index + dock.ini
                 source: model.decoration
                 label: model.AppName || model.display || ""
                 running: model.IsWindow === true || model.IsGroupParent === true
@@ -369,12 +373,14 @@ onStartingChanged: if (starting) dock.startBounce(key)
             }
         }
         Rectangle {   // separador
+            visible: dock.fin > 0
             width: 1; height: dock.base * 0.8; y: slab.y + 9
             x: (dock.lay.x[dock.count - 1] || 0) - dock.base * (dock.lay.s[dock.count - 1] || 1) / 2 - (dock.sep + dock.gap) / 2
             color: Qt.alpha(Kirigami.Theme.textColor, 0.22)
         }
         Slot {
-            k: dock.count - 1
+            k: dock.fin ? dock.count - 1 : -2
+            visible: dock.fin > 0
             label: "Papelera"
             art: dock.trashSvg(dock.trashFull)
         }
@@ -447,7 +453,7 @@ onStartingChanged: if (starting) dock.startBounce(key)
             model: rep.count
             delegate: Item {
                 required property int index
-                x: Math.round(dock.restX + (index + 1) * (dock.base + dock.gap))
+                x: Math.round(dock.restX + (index + dock.ini) * (dock.base + dock.gap))
                 y: Math.round(dock.height - 19 - dock.base)
                 width: Math.round(dock.base)
                 height: width
@@ -554,20 +560,22 @@ onStartingChanged: if (starting) dock.startBounce(key)
     Timer { interval: 1500; repeat: true; running: dock.visible; onTriggered: dock.publish() }
 
     // ---- acciones ----
+    function esBuscar(k) { return ini > 0 && k === 0 }
+    function esPapelera(k) { return fin > 0 && k === count - 1 }
     // mientras la app arranca, un segundo clic la lanzaba otra vez y salían dos ventanas
     property var lanzadas: ({})
     function activate(k, item) {
-        if (k === 0) { exec.run("busctl --user call org.kde.krunner /App org.kde.krunner.App toggleDisplay"); return }
-        if (k === count - 1) { exec.run("setsid -f dolphin trash:/ >/dev/null 2>&1"); return }
-        var t = rep.itemAt(k - 1)
+        if (esBuscar(k)) { exec.run("busctl --user call org.kde.krunner /App org.kde.krunner.App toggleDisplay"); return }
+        if (esPapelera(k)) { exec.run("setsid -f dolphin trash:/ >/dev/null 2>&1"); return }
+        var t = rep.itemAt(k - ini)
         if (!t) return
-        var m = t.model, idx = tasks.makeModelIndex(k - 1)
+        var m = t.model, idx = tasks.makeModelIndex(k - ini)
         if (m.IsLauncher !== true) delete lanzadas[t.key]
         if (m.IsGroupParent === true) {            // varias ventanas: se van alternando
             var n = tasks.rowCount(idx), cur = -1
             for (var i = 0; i < n; i++)
-                if (tasks.data(tasks.makeModelIndex(k - 1, i), TaskManager.AbstractTasksModel.IsActive) === true) cur = i
-            tasks.requestActivate(tasks.makeModelIndex(k - 1, (cur + 1) % Math.max(1, n)))
+                if (tasks.data(tasks.makeModelIndex(k - ini, i), TaskManager.AbstractTasksModel.IsActive) === true) cur = i
+            tasks.requestActivate(tasks.makeModelIndex(k - ini, (cur + 1) % Math.max(1, n)))
         } else if (m.IsLauncher === true) {
             if (Date.now() - (lanzadas[t.key] || 0) < 5000) return
             lanzadas[t.key] = Date.now()
@@ -578,9 +586,9 @@ onStartingChanged: if (starting) dock.startBounce(key)
     }
     function menuFor(k) {
         var rows = []
-        if (k === 0) return rows
-        if (k === count - 1) return [{ id: "open", label: "Abrir" }, { id: "empty", label: "Vaciar papelera" }]
-        var t = rep.itemAt(k - 1)
+        if (esBuscar(k)) return [{ id: "open", label: "Abrir" }, { id: "unpin", label: "Quitar del Dock" }]
+        if (esPapelera(k)) return [{ id: "open", label: "Abrir" }, { id: "empty", label: "Vaciar papelera" }, { id: "unpin", label: "Quitar del Dock" }]
+        var t = rep.itemAt(k - ini)
         if (!t) return rows
         var m = t.model, url = m.LauncherUrlWithoutIcon
         var pinned = tasks.launcherPosition(url) !== -1
@@ -593,20 +601,21 @@ onStartingChanged: if (starting) dock.startBounce(key)
         // no salía. Solo se quita en las de IslaUI que son de una sola ventana.
         else if (!/org\.islaui\.(notas|musica)/.test(String(url))) rows.push({ id: "new", label: "Abrir otra ventana" })
         rows.push(pinned ? { id: "unpin", label: "Quitar del Dock" } : { id: "pin", label: "Mantener en el Dock" })
-        if (pinned && k > 1) rows.push({ id: "left", label: "Mover a la izquierda" })
-        if (pinned && k < count - 2) rows.push({ id: "right", label: "Mover a la derecha" })
+        if (pinned && k > ini) rows.push({ id: "left", label: "Mover a la izquierda" })
+        if (pinned && k < count - 1 - fin) rows.push({ id: "right", label: "Mover a la derecha" })
         if (m.IsLauncher !== true) rows.push({ id: "close", label: m.IsGroupParent === true ? "Cerrar todas" : "Cerrar" })
         return rows
     }
     function doMenu(id, k) {
-        if (k === count - 1) {
+        if (esBuscar(k) || esPapelera(k)) {
             if (id === "open") activate(k)
-            else exec.run("ktrash6 --empty")
+            else if (id === "unpin") ajustar(esBuscar(k) ? "dockBuscar" : "dockPapelera", "0")
+            else if (id === "empty") exec.run("ktrash6 --empty")
             return
         }
-        var t = rep.itemAt(k - 1)
+        var t = rep.itemAt(k - ini)
         if (!t) return
-        var m = t.model, idx = tasks.makeModelIndex(k - 1), url = m.LauncherUrlWithoutIcon
+        var m = t.model, idx = tasks.makeModelIndex(k - ini), url = m.LauncherUrlWithoutIcon
         if (id === "open") activate(k)
         else if (id === "notas") exec.run("setsid -f sh " + q(scriptDir + "/notas.sh") + " abrir elegir >/dev/null 2>&1")
         else if (id === "musica") exec.run("busctl --user call org.mpris.MediaPlayer2.islaui_musica /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2 Quit >/dev/null 2>&1")
@@ -615,7 +624,7 @@ onStartingChanged: if (starting) dock.startBounce(key)
         else if (id === "unpin") tasks.requestRemoveLauncher(url)
         else if (id === "close") tasks.requestClose(idx)
         else if (id === "left" || id === "right") {
-            tasks.move(k - 1, k - 1 + (id === "left" ? -1 : 1))
+            tasks.move(k - ini, k - ini + (id === "left" ? -1 : 1))
             tasks.syncLaunchers()
         }
     }
@@ -651,7 +660,7 @@ onStartingChanged: if (starting) dock.startBounce(key)
                 onPressed: (e) => {
                     moved = false; downX = e.x
                     // solo las apps: buscar y papelera se quedan en los extremos
-                    downK = e.button === Qt.LeftButton && dock.pointed > 0 && dock.pointed < dock.count - 1 ? dock.pointed : -1
+                    downK = e.button === Qt.LeftButton && dock.pointed >= dock.ini && dock.pointed < dock.count - dock.fin ? dock.pointed : -1
                 }
                 onPositionChanged: (e) => {
                     if (!pressed || downK < 0) return
@@ -665,7 +674,7 @@ onStartingChanged: if (starting) dock.startBounce(key)
                     var k = dock.pointed
                     if (moved || k < 0) return
                     if (e.button === Qt.RightButton) menu.show(k)
-                    else if (e.button === Qt.MiddleButton && k > 0 && k < dock.count - 1) { dock.startBounce(rep.itemAt(k - 1).key); tasks.requestNewInstance(tasks.makeModelIndex(k - 1)) }
+                    else if (e.button === Qt.MiddleButton && k >= dock.ini && k < dock.count - dock.fin) { dock.startBounce(rep.itemAt(k - dock.ini).key); tasks.requestNewInstance(tasks.makeModelIndex(k - dock.ini)) }
                     else dock.activate(k)
                 }
             }

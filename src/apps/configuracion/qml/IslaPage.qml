@@ -358,6 +358,8 @@ ColumnLayout {
         Deslizar { id: zoom; label: "Ampliación"; desde: 0; hasta: 1; paso: 0.01; mul: 100; unidad: " %"; valor: isla.o.dockZoom === undefined ? 0.55 : isla.o.dockZoom; onCambiado: v => isla.put("dockZoom", v.toFixed(2)) }
         Deslizar { id: cristal; label: "Opacidad del cristal"; desde: 0.1; hasta: 0.9; paso: 0.01; mul: 100; unidad: " %"; valor: isla.o.dockCristal || 0.3; onCambiado: v => isla.put("dockCristal", v.toFixed(2)) }
         Si { label: "Esquivar ventanas"; sub: "Se esconde si una ventana lo tapa."; activo: isla.o.dockEsquivar === true; onCambiar: v => isla.put("dockEsquivar", v ? "1" : "0") }
+        Si { label: "Mostrar buscador"; activo: isla.o.dockBuscar !== false; onCambiar: v => isla.put("dockBuscar", v ? "1" : "0") }
+        Si { label: "Mostrar papelera"; activo: isla.o.dockPapelera !== false; onCambiar: v => isla.put("dockPapelera", v ? "1" : "0") }
     }
 
     // ----- Escritorio -----
