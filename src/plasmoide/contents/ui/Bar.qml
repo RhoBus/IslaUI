@@ -37,11 +37,13 @@ Window {
     transientParent: null
 
     property bool raised: false        // por encima de las ventanas
+    property bool fija: false          // siempre a la vista: las ventanas maximizadas le dejan sitio
+    onFijaChanged: { requestUpdate(); shadeWin.requestUpdate() }
     readonly property bool solid: raised   // la isla usa los colores del tema mientras hay fondo
     LayerShell.Window.scope: "dock"
-    LayerShell.Window.layer: raised ? LayerShell.Window.LayerTop : LayerShell.Window.LayerBottom
+    LayerShell.Window.layer: raised || fija ? LayerShell.Window.LayerTop : LayerShell.Window.LayerBottom
     LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorRight
-    LayerShell.Window.exclusionZone: 0
+    LayerShell.Window.exclusionZone: fija ? barH : 0
     LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
     function syncBarVisible() {
         var want = !bar._remapping && bar.targetScreen !== null
@@ -99,7 +101,7 @@ Window {
         LayerShell.Window.scope: "dock"
         LayerShell.Window.layer: LayerShell.Window.LayerBottom
         LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorRight
-        LayerShell.Window.exclusionZone: 0
+        LayerShell.Window.exclusionZone: bar.fija ? -1 : 0      // -1: el hueco de la barra no la empuja
         LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
 
         Rectangle {
@@ -129,7 +131,7 @@ Window {
         property: "screenRect"
         value: Qt.rect(bar.geo.x, bar.geo.y, bar.geo.width, bar.geo.screenH)
     }
-    readonly property bool maximized: maxInfo.status === Loader.Error || (maxInfo.item !== null && maxInfo.item.any)
+    readonly property bool maximized: !fija && (maxInfo.status === Loader.Error || (maxInfo.item !== null && maxInfo.item.any))
 
     readonly property bool inUse: stripHover.hovered || barHover.hovered || (holder.item !== null && holder.item.popupOpen === true)
     function sync() {
