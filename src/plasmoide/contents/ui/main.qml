@@ -2255,8 +2255,11 @@ PlasmoidItem {
             onClicked: {
                 if (compact.mode === "timer" && pillHover.hovered) { var c = root.islandCard(); if (c) c.show_("timer") }
                 if (compact.mode === "notif") { notifTimer.stop(); root.notifVisible = false }
+                if (compact.mode === "media" && pillHover.hovered) pillTap.restart()
             }
-            onDoubleClicked: if (compact.mode === "media" && pillHover.hovered) root.openMediaApp()
+            onDoubleClicked: if (compact.mode === "media" && pillHover.hovered) { pillTap.stop(); root.openMediaApp() }
+            // un clic abre el reproductor; espera un instante por si es doble, que abre la aplicación
+            Timer { id: pillTap; interval: 250; onTriggered: { root.ccOpen = false; root.pillPlayerOpen = !root.pillPlayerOpen } }
         }
 
         // ===== Menús de los iconos de estado =====
