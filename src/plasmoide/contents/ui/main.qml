@@ -3168,7 +3168,8 @@ PlasmoidItem {
             function place() {
                 var p = compact.panelWin
                 var top = !p ? compact.Screen.virtualY : p.y
-                var from = (p && !root.barMode) ? top + p.height : top
+                // con la barra fija KWin ya coloca la ventana debajo de ella
+                var from = (p && (!root.barMode || root.prefs.barrasFijas === true)) ? top + p.height : top
                 var card = (!p ? top + 70 : (root.barMode ? top + 58 : top + p.height + 20)) + root.islandLift
                 attach = Math.round(from)
                 lead = Math.round(card - 2 - from)
